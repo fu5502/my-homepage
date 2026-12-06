@@ -323,7 +323,9 @@ function BookmarksPanel() {
         </h2>
         <form onSubmit={submitLink} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs mb-1">分类</label>
+            <label className="block text-xs mb-1">
+              分类<span className="text-[11px] opacity-50"> -【直接输入新分类名即可自动创建】</span>
+            </label>
             <GroupInput
               listId="bm-groups"
               value={form.group}
@@ -331,7 +333,6 @@ function BookmarksPanel() {
               onChange={(v) => setForm({ ...form, group: v })}
               placeholder="选择或输入新分类，如 开发工具"
             />
-            <p className="text-[11px] opacity-50 mt-1">直接输入新分类名即可自动创建。</p>
           </div>
           {LINK_FIELDS.map((f) => (
             <div key={f.key}>
@@ -732,7 +733,9 @@ function ServicesPanel() {
         <h2 className="font-semibold mb-3">{editing ? `编辑服务：${editing.group} / ${editing.name}` : "添加服务"}</h2>
         <form onSubmit={submitService} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs mb-1">分组</label>
+            <label className="block text-xs mb-1">
+              分组<span className="text-[11px] opacity-50"> -【直接输入新分组名即可自动创建】</span>
+            </label>
             <GroupInput
               listId="svc-groups"
               value={form.group}
@@ -740,7 +743,6 @@ function ServicesPanel() {
               onChange={(v) => setForm({ ...form, group: v })}
               placeholder="选择或输入新分组，如 服务器监控"
             />
-            <p className="text-[11px] opacity-50 mt-1">直接输入新分组名即可自动创建。</p>
           </div>
           {SERVICE_FIELDS.map((f) => (
             <div key={f.key}>
@@ -969,7 +971,9 @@ function SitePanel() {
         <h2 className="font-semibold mb-3">站点信息（页脚展示）</h2>
         <form onSubmit={save} className="space-y-4">
           <div>
-            <label className="block text-xs mb-1">版权信息</label>
+            <label className="block text-xs mb-1">
+              版权信息<span className="text-[11px] opacity-50"> -【支持纯文本，会显示在首页页脚左侧】</span>
+            </label>
             <textarea
               className="w-full rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700"
               rows={3}
@@ -977,7 +981,6 @@ function SitePanel() {
               placeholder="© 2026 Your Name. 保留所有权利。"
               onChange={(e) => setCopyright(e.target.value)}
             />
-            <p className="text-[11px] opacity-50 mt-1">支持纯文本，会显示在首页页脚左侧。</p>
           </div>
           {error && (
             <div className="flex items-center gap-2 rounded-lg bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 px-3 py-2 text-sm">
@@ -1147,7 +1150,7 @@ const SETTING_NUMBERS = [
     key: "maxGroupColumns",
     label: "分组最大列数",
     min: 1,
-    max: 8,
+    max: 10,
     hint: "需 > 6 且在超宽屏下才生效",
   },
 ];
@@ -1465,14 +1468,16 @@ function SettingsPanel() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {SETTING_TEXTS.map((f) => (
             <div key={f.key}>
-              <label className="block text-xs mb-1">{f.label}</label>
+              <label className="block text-xs mb-1">
+                {f.label}
+                {f.hint && <span className="text-[11px] opacity-50"> -【{f.hint}】</span>}
+              </label>
               <input
                 className={inputCls}
                 value={fields[f.key] ?? ""}
                 placeholder={f.placeholder}
                 onChange={(e) => setField(f.key, e.target.value)}
               />
-              {f.hint && <p className="text-[11px] opacity-50 mt-1">{f.hint}</p>}
             </div>
           ))}
           {SETTING_SELECTS.map((f) => {
@@ -1496,7 +1501,10 @@ function SettingsPanel() {
           })}
           {SETTING_NUMBERS.map((f) => (
             <div key={f.key}>
-              <label className="block text-xs mb-1">{f.label}</label>
+              <label className="block text-xs mb-1">
+                {f.label}
+                {f.hint && <span className="text-[11px] opacity-50"> -【{f.hint}】</span>}
+              </label>
               <input
                 type="number"
                 min={f.min}
@@ -1506,7 +1514,6 @@ function SettingsPanel() {
                 placeholder="未设置"
                 onChange={(e) => setField(f.key, e.target.value)}
               />
-              {f.hint && <p className="text-[11px] opacity-50 mt-1">{f.hint}</p>}
             </div>
           ))}
         </div>
@@ -1548,17 +1555,21 @@ function SettingsPanel() {
             </span>
           </div>
           <div>
-            <label className="block text-xs mb-1">背景图片地址</label>
+            <label className="block text-xs mb-1">
+              背景图片地址
+              <span className="text-[11px] opacity-50"> -【支持本地路径或网络 URL；留空则不使用背景图】</span>
+            </label>
             <input
               className={inputCls}
               value={bg.image ?? ""}
               placeholder="/images/bg.png 或 https://example.com/bg.jpg"
               onChange={(e) => setBgField("image", e.target.value)}
             />
-            <p className="text-[11px] opacity-50 mt-1">支持本地路径或网络 URL；留空则不使用背景图。</p>
           </div>
           <div>
-            <label className="block text-xs mb-1">模糊程度 blur（px）</label>
+            <label className="block text-xs mb-1">
+              模糊程度 blur（px）<span className="text-[11px] opacity-50"> -【0 = 不模糊（留空表示不设置）】</span>
+            </label>
             <div className="flex items-center gap-3">
               <input
                 type="range"
@@ -1586,13 +1597,15 @@ function SettingsPanel() {
                 清除
               </button>
             </div>
-            <p className="text-[11px] opacity-50 mt-1">0 = 不模糊（留空表示不设置）。</p>
           </div>
           {BG_NUMBERS.map((f) => {
             const value = bg[f.key] ?? "";
             return (
               <div key={f.key}>
-                <label className="block text-xs mb-1">{f.label}</label>
+                <label className="block text-xs mb-1">
+                  {f.label}
+                  <span className="text-[11px] opacity-50"> -【{f.hint}（留空表示不设置该效果）】</span>
+                </label>
                 <div className="flex items-center gap-3">
                   <input
                     type="range"
@@ -1619,7 +1632,6 @@ function SettingsPanel() {
                     清除
                   </button>
                 </div>
-                <p className="text-[11px] opacity-50 mt-1">{f.hint}（留空表示不设置该效果）</p>
               </div>
             );
           })}
@@ -1697,7 +1709,7 @@ function SettingsPanel() {
                   <input
                     type="number"
                     min={1}
-                    max={8}
+                    max={10}
                     className={inputCls}
                     value={row.columns}
                     placeholder="未设置"
