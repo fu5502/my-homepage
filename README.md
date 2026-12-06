@@ -56,6 +56,10 @@ services:
       - "${HOMEPAGE_PORT:-3000}:3000"
     volumes:
       - ./config:/config
+    labels:
+      # 仅标记本容器允许被下方 watchtower 更新（配合 scope 避免与宿主机其他 watchtower 冲突）
+      - "com.centurylinklabs.watchtower.enable=true"
+      - "com.centurylinklabs.watchtower.scope=homepage"
     environment:
       # ===== 登录鉴权（密码方式）=====
       - HOMEPAGE_AUTH_ENABLED=${HOMEPAGE_AUTH_ENABLED:-true}
@@ -67,6 +71,22 @@ services:
       - PGID=${PGID:-1000}
       - HOSTNAME=0.0.0.0
       - HOMEPAGE_ALLOWED_HOSTS=${HOMEPAGE_ALLOWED_HOSTS:-localhost:3000}
+      # ===== 后台一键更新（配合下方 watchtower 服务，仅手动触发）=====
+      - WATCHTOWER_HTTP_API_URL=${WATCHTOWER_HTTP_API_URL:-http://watchtower:8080}
+      - WATCHTOWER_HTTP_API_TOKEN=${WATCHTOWER_HTTP_API_TOKEN:-}
+
+  watchtower:
+    image: ghcr.io/nicholas-fedor/watchtower:latest
+    container_name: homepage-watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - WATCHTOWER_LABEL_ENABLE=true
+      - WATCHTOWER_SCOPE=homepage
+      - WATCHTOWER_CLEANUP=true
+      - WATCHTOWER_HTTP_API_UPDATE=true
+      - WATCHTOWER_HTTP_API_TOKEN=${WATCHTOWER_HTTP_API_TOKEN:?请先在 .env 中设置 WATCHTOWER_HTTP_API_TOKEN}
 ```
 
 #### 2. 创建 `.env` 环境变量配置文件
@@ -93,6 +113,9 @@ HOMEPAGE_PORT=3000
 # 容器内运行用户 ID 与组 ID（飞牛 NAS 默认首个用户通常为 1000）
 PUID=1000
 PGID=1000
+
+# 后台「系统更新」一键拉取镜像所需的 Watchtower HTTP API Token（可用 openssl rand -hex 24 生成）
+WATCHTOWER_HTTP_API_TOKEN=change-me-watchtower-token
 ```
 
 #### 3. 启动并访问
@@ -112,7 +135,10 @@ docker compose up -d
 
 ### 🔄 镜像更新与升级
 
-当代码仓库更新后，GHCR 会自动构建最新镜像。在 `docker-compose.yml` 所在目录执行以下命令即可一键平滑升级：
+当代码仓库更新后，GHCR 会自动构建最新镜像，支持以下两种方式升级：
+
+1. **后台可视化一键更新（推荐）**：进入 `/admin` →「系统更新」标签页，查看版本对比后点击「立即拉取并更新」，同机 `watchtower` 会自动拉取最新镜像并重建 `homepage` 容器，页面随后自动刷新。
+2. **命令行手动更新**：在 `docker-compose.yml` 所在目录执行：
 
 ```bash
 docker compose pull

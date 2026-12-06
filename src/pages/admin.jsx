@@ -11,14 +11,17 @@ import {
   BiCheckCircle,
   BiChevronDown,
   BiChevronRight,
+  BiCloudDownload,
   BiCog,
   BiDownload,
   BiErrorCircle,
   BiGlobe,
+  BiLinkExternal,
   BiLogOut,
   BiMoveVertical,
   BiPencil,
   BiPlus,
+  BiRefresh,
   BiServer,
   BiSlider,
   BiTrash,
@@ -1976,6 +1979,265 @@ function BackupPanel() {
   );
 }
 
+// ----------------------------- 系统更新 标签 -----------------------------
+
+function formatUpdateTime(value) {
+  if (!value) return "未知";
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? value : d.toLocaleString();
+}
+
+function UpdatePanel() {
+  const [status, setStatus] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [checking, setChecking] = useState(false);
+  const [updating, setUpdating] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const load = useCallback(async (isManual = false) => {
+    if (isManual) setChecking(true);
+    else setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/admin/update", { cache: "no-store" });
+      if (!res.ok) throw new Error("检查版本状态失败");
+      const data = await res.json();
+      setStatus(data);
+    } catch (e) {
+      setError(e.message || "加载更新状态失败");
+    } finally {
+      setLoading(false);
+      setChecking(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load(false);
+  }, [load]);
+
+  const waitForRestart = async () => {
+    setNotice("镜像拉取完成，容器正在重启，等待新版本恢复…");
+    for (let i = 0; i < 45; i += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      await new Promise((r) => setTimeout(r, 2000));
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        const hc = await fetch("/api/healthcheck", { cache: "no-store" });
+        if (hc.ok) {
+          setNotice("新版本已就绪，正在刷新页面…");
+          setTimeout(() => {
+            window.location.reload();
+          }, 800);
+          return;
+        }
+      } catch (e) {
+        // 容器重启期间健康检查暂时不可达属于正常现象
+      }
+    }
+    setUpdating(false);
+    setNotice("");
+    setError("等待容器恢复超时，请稍后手动刷新页面或在宿主机上检查容器状态");
+  };
+
+  const triggerUpdate = async () => {
+    setError("");
+    setNotice("正在通知 Watchtower 拉取最新镜像，请勿关闭页面…");
+    setUpdating(true);
+    try {
+      const res = await fetch("/api/admin/update", { method: "POST" });
+      const contentType = res.headers.get("content-type") || "";
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setUpdating(false);
+        setNotice(data.message || "Watchtower 检查完成，当前镜像已是最新，无需重启");
+        await load(true);
+        return;
+      }
+
+      if (contentType.includes("application/json")) {
+        const data = await res.json().catch(() => null);
+        if (data && data.error) {
+          setUpdating(false);
+          setNotice("");
+          setError(data.error);
+          return;
+        }
+      }
+
+      if (res.status === 502 || res.status === 503 || res.status === 504) {
+        await waitForRestart();
+        return;
+      }
+
+      setUpdating(false);
+      setNotice("");
+      setError(`触发更新失败（HTTP ${res.status}）`);
+    } catch (e) {
+      await waitForRestart();
+    }
+  };
+
+  if (loading) return <p className="text-sm opacity-60">加载中…</p>;
+
+  const card = "p-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow";
+  const current = status?.current || {};
+  const latest = status?.latest || null;
+  const hasUpdate = status?.hasUpdate;
+
+  let statusBadge = {
+    text: "本地开发模式",
+    cls: "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300",
+  };
+  if (hasUpdate === true) {
+    statusBadge = {
+      text: "有新版本可用",
+      cls: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
+    };
+  } else if (hasUpdate === false) {
+    statusBadge = {
+      text: "已是最新版本",
+      cls: "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300",
+    };
+  }
+
+  return (
+    <div className="space-y-6">
+      <p className="text-sm opacity-60">
+        检查 GitHub 仓库最新提交，并通过同机 Watchtower HTTP API 手动拉取最新镜像并无缝重建容器（默认关闭定时轮询）。
+      </p>
+
+      {error && (
+        <div className="flex items-center gap-2 rounded-lg bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 px-3 py-2 text-sm">
+          <BiErrorCircle className="shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {notice && (
+        <div className="flex items-center gap-2 rounded-lg bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 px-3 py-2 text-sm">
+          <BiCheckCircle className="shrink-0" />
+          <span>{notice}</span>
+        </div>
+      )}
+
+      <div className={card}>
+        <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
+          <div className="flex items-center gap-2">
+            <h2 className="font-semibold">版本状态</h2>
+            <span className={`px-2 py-0.5 rounded text-xs font-medium ${statusBadge.cls}`}>{statusBadge.text}</span>
+          </div>
+          <button
+            type="button"
+            disabled={checking || updating}
+            onClick={() => load(true)}
+            className="px-3 py-1.5 rounded border border-gray-300 dark:border-gray-600 text-sm hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 flex items-center gap-1"
+          >
+            <BiRefresh className={checking ? "animate-spin" : ""} /> {checking ? "检查中…" : "重新检查"}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+          <div className="p-3 rounded border border-gray-200 dark:border-gray-700">
+            <div className="text-xs opacity-60 mb-1">当前运行版本</div>
+            <div className="font-mono font-semibold">
+              {current.version || "dev"}（{current.shortRevision || "dev"}）
+            </div>
+            <div className="text-xs opacity-60 mt-1">构建时间：{formatUpdateTime(current.buildTime)}</div>
+          </div>
+
+          <div className="p-3 rounded border border-gray-200 dark:border-gray-700">
+            <div className="text-xs opacity-60 mb-1">
+              远端最新提交（{status?.repo || "fu5502/my-homepage"} / {status?.branch || "main"}）
+            </div>
+            {latest ? (
+              <>
+                <div className="flex items-center gap-2">
+                  <span className="font-mono font-semibold">{latest.shortRevision}</span>
+                  {latest.url && (
+                    <a
+                      href={latest.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-theme-600 dark:text-theme-400 hover:underline flex items-center gap-0.5"
+                    >
+                      查看提交 <BiLinkExternal />
+                    </a>
+                  )}
+                </div>
+                <div className="text-xs mt-1 truncate" title={latest.message}>
+                  {latest.message || "无提交说明"}
+                </div>
+                <div className="text-xs opacity-60 mt-1">提交时间：{formatUpdateTime(latest.date)}</div>
+              </>
+            ) : (
+              <div className="text-xs opacity-60">暂未获取到远端版本信息</div>
+            )}
+          </div>
+        </div>
+
+        {status?.checkError && (
+          <p className="text-xs text-amber-600 dark:text-amber-400 mt-3">{status.checkError}（不影响下方拉取更新）</p>
+        )}
+      </div>
+
+      <div className={card}>
+        <h2 className="font-semibold mb-2">一键拉取更新（Docker）</h2>
+        <p className="text-sm opacity-60 mb-4">
+          点击后将通知同机 Watchtower 拉取最新镜像并按现有环境变量与挂载卷重建容器，整个过程约需 10~30 秒。
+        </p>
+
+        {!status?.enabled ? (
+          <div className="space-y-3">
+            <div className="rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 px-3 py-2 text-sm">
+              尚未检测到 <code>WATCHTOWER_HTTP_API_TOKEN</code>。请先按仓库最新 <code>docker-compose.yml</code> 与{" "}
+              <code>.env.example</code> 启用 <code>watchtower</code> 服务并配置 Token，在宿主机执行一次{" "}
+              <code>docker compose up -d</code> 后即可使用后台一键更新。
+            </div>
+            <button
+              type="button"
+              disabled
+              className="px-4 py-2 rounded bg-theme-500 text-white opacity-50 cursor-not-allowed flex items-center gap-1"
+            >
+              <BiCloudDownload /> 立即拉取并更新
+            </button>
+          </div>
+        ) : updating ? (
+          <button
+            type="button"
+            disabled
+            className="px-4 py-2 rounded bg-theme-500 text-white opacity-70 cursor-wait flex items-center gap-1"
+          >
+            <BiRefresh className="animate-spin" /> 正在拉取更新…
+          </button>
+        ) : (
+          <ConfirmButton
+            label={
+              <span className="flex items-center gap-1">
+                <BiCloudDownload /> 立即拉取并更新
+              </span>
+            }
+            hint="将拉取最新镜像并重启容器，确定？"
+            confirmText="确认更新"
+            className="px-4 py-2 rounded bg-theme-500 text-white hover:bg-theme-600 flex items-center gap-1"
+            onConfirm={triggerUpdate}
+          />
+        )}
+      </div>
+
+      <details className={card}>
+        <summary className="font-semibold cursor-pointer">首次启用或手动兜底更新命令</summary>
+        <div className="text-xs opacity-70 mt-3 space-y-2">
+          <p>若尚未部署 Watchtower 旁路容器，或容器异常无法通过页面触发时，可在宿主机 compose 目录执行：</p>
+          <pre className="p-3 rounded bg-gray-100 dark:bg-gray-900 overflow-x-auto font-mono">
+            {"docker compose pull\ndocker compose up -d"}
+          </pre>
+        </div>
+      </details>
+    </div>
+  );
+}
+
 // ----------------------------- 外壳 / 标签切换 -----------------------------
 
 export default function Admin() {
@@ -2064,6 +2326,16 @@ export default function Admin() {
           >
             <BiArchive /> 数据备份
           </button>
+          <button
+            onClick={() => setTab("update")}
+            className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-1 ${
+              tab === "update"
+                ? "bg-theme-500 text-white"
+                : "bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700"
+            }`}
+          >
+            <BiCloudDownload /> 系统更新
+          </button>
         </div>
 
         {tab === "bookmarks" && <BookmarksPanel />}
@@ -2071,6 +2343,7 @@ export default function Admin() {
         {tab === "site" && <SitePanel />}
         {tab === "settings" && <SettingsPanel />}
         {tab === "backup" && <BackupPanel />}
+        {tab === "update" && <UpdatePanel />}
 
         <div
           id="admin-footer"

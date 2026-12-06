@@ -56,6 +56,10 @@ services:
       - "${HOMEPAGE_PORT:-3000}:3000"
     volumes:
       - ./config:/config
+    labels:
+      # Only allow the paired watchtower service to update this container
+      - "com.centurylinklabs.watchtower.enable=true"
+      - "com.centurylinklabs.watchtower.scope=homepage"
     environment:
       # ===== Authentication (Password method) =====
       - HOMEPAGE_AUTH_ENABLED=${HOMEPAGE_AUTH_ENABLED:-true}
@@ -67,6 +71,22 @@ services:
       - PGID=${PGID:-1000}
       - HOSTNAME=0.0.0.0
       - HOMEPAGE_ALLOWED_HOSTS=${HOMEPAGE_ALLOWED_HOSTS:-localhost:3000}
+      # ===== One-click admin update (manual trigger via Watchtower HTTP API) =====
+      - WATCHTOWER_HTTP_API_URL=${WATCHTOWER_HTTP_API_URL:-http://watchtower:8080}
+      - WATCHTOWER_HTTP_API_TOKEN=${WATCHTOWER_HTTP_API_TOKEN:-}
+
+  watchtower:
+    image: ghcr.io/nicholas-fedor/watchtower:latest
+    container_name: homepage-watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - WATCHTOWER_LABEL_ENABLE=true
+      - WATCHTOWER_SCOPE=homepage
+      - WATCHTOWER_CLEANUP=true
+      - WATCHTOWER_HTTP_API_UPDATE=true
+      - WATCHTOWER_HTTP_API_TOKEN=${WATCHTOWER_HTTP_API_TOKEN:?Please set WATCHTOWER_HTTP_API_TOKEN in .env}
 ```
 
 #### 2. Create `.env`
@@ -93,6 +113,9 @@ HOMEPAGE_PORT=3000
 # Container runtime UID and GID (defaults to 1000 for standard NAS users)
 PUID=1000
 PGID=1000
+
+# Watchtower HTTP API token for one-click updates in /admin (generate via: openssl rand -hex 24)
+WATCHTOWER_HTTP_API_TOKEN=change-me-watchtower-token
 ```
 
 #### 3. Start and Access
@@ -112,7 +135,10 @@ Visit `http://<device-IP>:3000` in your browser. After logging in, click the ⚙
 
 ### 🔄 Image Updates and Upgrades
 
-Whenever this repository is updated, GHCR automatically builds the latest image. In the directory containing your `docker-compose.yml`, run:
+Whenever this repository is updated, GHCR automatically builds the latest image. You can upgrade in two ways:
+
+1. **One-click update in Admin UI (Recommended)**: Open `/admin` → **System Update**, review the remote commit status, and click **Pull & Update Now**. The paired `watchtower` service will pull the latest image and recreate `homepage`.
+2. **Command line**: In the directory containing your `docker-compose.yml`, run:
 
 ```bash
 docker compose pull

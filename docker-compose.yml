@@ -27,6 +27,10 @@ services:
       - "${HOMEPAGE_PORT:-3000}:3000"
     volumes:
       - ./config:/config
+    labels:
+      # 仅标记本容器允许被下方 watchtower 更新（配合 scope 避免与宿主机其他 watchtower 冲突）
+      - "com.centurylinklabs.watchtower.enable=true"
+      - "com.centurylinklabs.watchtower.scope=homepage"
     environment:
       # ===== 登录鉴权（密码方式）=====
       # 注意：本版本 homepage 的密码登录走环境变量，而非 settings.yaml 的 auth.users。
@@ -45,3 +49,23 @@ services:
       - HOSTNAME=0.0.0.0
       # homepage 的 Host 校验白名单：允许通过该地址访问（改成你的 NAS IP/域名）
       - HOMEPAGE_ALLOWED_HOSTS=${HOMEPAGE_ALLOWED_HOSTS:-localhost:3000}
+      # ===== 后台一键更新（配合下方 watchtower 服务，仅手动触发）=====
+      - WATCHTOWER_HTTP_API_URL=${WATCHTOWER_HTTP_API_URL:-http://watchtower:8080}
+      - WATCHTOWER_HTTP_API_TOKEN=${WATCHTOWER_HTTP_API_TOKEN:-}
+
+  watchtower:
+    image: ghcr.io/nicholas-fedor/watchtower:latest
+    container_name: homepage-watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      # 仅更新带有 watchtower.enable=true 且 scope=homepage 的容器，不碰宿主机其他容器
+      - WATCHTOWER_LABEL_ENABLE=true
+      - WATCHTOWER_SCOPE=homepage
+      # 更新后自动清理旧镜像，释放磁盘空间
+      - WATCHTOWER_CLEANUP=true
+      # 开启 HTTP API 触发模式（默认关闭定时轮询，仅在后台点击「立即拉取并更新」时触发）
+      - WATCHTOWER_HTTP_API_UPDATE=true
+      # 与 homepage 共享同一个随机 Token（在 .env 中设置；可用 openssl rand -hex 24 生成）
+      - WATCHTOWER_HTTP_API_TOKEN=${WATCHTOWER_HTTP_API_TOKEN:?请先在 .env 中设置 WATCHTOWER_HTTP_API_TOKEN}
