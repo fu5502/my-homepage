@@ -120,7 +120,7 @@ describe("widgets/fnosmusic/component", () => {
     expectBlockValue(container, "fnosmusic.songs", 4454);
     expectBlockValue(container, "fnosmusic.albums", 313);
     expectBlockValue(container, "fnosmusic.artists", 242);
-    expect(screen.queryByText("fnOS Music API HTTP error: 500")).not.toBeInTheDocument();
+    expect(screen.queryByText(/fnOS Music API HTTP error: 500/)).not.toBeInTheDocument();
   });
 
   it("renders error container when no cached data exists or response includes data.error", () => {
@@ -129,20 +129,24 @@ describe("widgets/fnosmusic/component", () => {
       error: { message: "Network error" },
     });
 
-    const { rerender } = renderWithProviders(<Component service={{ widget: { type: "fnosmusic" } }} />, {
+    const { unmount } = renderWithProviders(<Component service={{ widget: { type: "fnosmusic" } }} />, {
       settings: { hideErrors: false },
     });
 
-    expect(screen.getByText("widget.api_error", { exact: false })).toBeInTheDocument();
-    expect(screen.getByText("Network error")).toBeInTheDocument();
+    expect(screen.getAllByText(/widget\.api_error/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Network error/)).toBeInTheDocument();
+
+    unmount();
 
     useWidgetAPI.mockReturnValueOnce({
       data: { error: { message: "fnOS Music API HTTP error: 401" } },
       error: undefined,
     });
 
-    rerender(<Component service={{ widget: { type: "fnosmusic" } }} />);
+    renderWithProviders(<Component service={{ widget: { type: "fnosmusic" } }} />, {
+      settings: { hideErrors: false },
+    });
 
-    expect(screen.getByText("fnOS Music API HTTP error: 401")).toBeInTheDocument();
+    expect(screen.getByText(/fnOS Music API HTTP error: 401/)).toBeInTheDocument();
   });
 });

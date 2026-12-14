@@ -113,14 +113,12 @@ export default async function fnosmusicProxyHandler(req, res) {
 
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
       if (attempt > 0) {
-        // eslint-disable-next-line no-await-in-loop
         await sleep(RETRY_BASE_DELAY_MS * attempt);
       }
 
       const requestHeaders = attempt > 0 ? { ...headers, Connection: "close" } : headers;
 
       try {
-        // eslint-disable-next-line no-await-in-loop
         const [status, , data] = await httpProxy(targetUrl, {
           headers: requestHeaders,
           timeout: REQUEST_TIMEOUT_MS,
@@ -135,7 +133,6 @@ export default async function fnosmusicProxyHandler(req, res) {
           const err = createHttpError(`fnOS Music API HTTP error: ${status}`, status, retryable);
           if (retryable && attempt < MAX_RETRIES) {
             logger.warn("Retrying %s after HTTP %d (attempt %d/%d)", apiPath, status, attempt + 1, MAX_RETRIES + 1);
-            // eslint-disable-next-line no-continue
             continue;
           }
           throw err;
@@ -152,7 +149,6 @@ export default async function fnosmusicProxyHandler(req, res) {
               attempt + 1,
               MAX_RETRIES + 1,
             );
-            // eslint-disable-next-line no-continue
             continue;
           }
           throw createHttpError(parseErr.message || "Invalid JSON from fnOS Music API", 500, true);
@@ -195,15 +191,24 @@ export default async function fnosmusicProxyHandler(req, res) {
 
     const statsPromise = (async () => {
       const tracksResult = await fetchStat("track/list?page=1&pageSize=1");
+      if (tracksResult.status === "rejected" && isAuthStatus(tracksResult.reason?.status)) {
+        clearWidgetCache(cacheBaseKey);
+        throw tracksResult.reason;
+      }
+
       const albumsResult = await fetchStat("album/list?page=1&pageSize=1");
+      if (albumsResult.status === "rejected" && isAuthStatus(albumsResult.reason?.status)) {
+        clearWidgetCache(cacheBaseKey);
+        throw albumsResult.reason;
+      }
+
       const artistsResult = await fetchStat("artist/list?page=1&pageSize=1");
+      if (artistsResult.status === "rejected" && isAuthStatus(artistsResult.reason?.status)) {
+        clearWidgetCache(cacheBaseKey);
+        throw artistsResult.reason;
+      }
 
       const results = [tracksResult, albumsResult, artistsResult];
-      const authError = results.find((r) => r.status === "rejected" && isAuthStatus(r.reason?.status))?.reason;
-      if (authError) {
-        clearWidgetCache(cacheBaseKey);
-        throw authError;
-      }
 
       const staleStats = cache.get(`${cacheBaseKey}:stats:stale`);
       const failCount = results.filter((r) => r.status === "rejected").length;
@@ -227,7 +232,7 @@ export default async function fnosmusicProxyHandler(req, res) {
       if (failCount === 0) {
         putCache(`${cacheBaseKey}:stats:fresh`, stats, STATS_FRESH_TTL_MS);
       } else {
-        logger.warn("Partial stats failure (%d/3) for '%s', applied stale fallback where available", failCount, service);
+        logger.warn("Partial stats failure (%d/3) for '%s', using stale fallback", failCount, service);
       }
 
       putCache(`${cacheBaseKey}:stats:stale`, stats, STATS_STALE_TTL_MS);
