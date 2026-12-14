@@ -16,11 +16,11 @@ export default function Component({ service }) {
   const { t } = useTranslation();
   const { widget } = service;
   const { data, error } = useWidgetAPI(widget, "unified", {
-    refreshInterval: 10000,
+    refreshInterval: widget?.refreshInterval || 15000,
   });
 
-  if (error || data?.error) {
-    return <Container service={service} error={error ?? data?.error} />;
+  if (data?.error || (error && !data)) {
+    return <Container service={service} error={data?.error ?? error} />;
   }
 
   const enableBlocks = widget?.enableBlocks !== false;

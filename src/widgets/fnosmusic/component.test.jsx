@@ -88,4 +88,61 @@ describe("widgets/fnosmusic/component", () => {
     expectBlockValue(container, "fnosmusic.songs", 100);
     expect(screen.queryByText("fnosmusic.albums")).not.toBeInTheDocument();
   });
+
+  it("uses 15000ms default refreshInterval", () => {
+    useWidgetAPI.mockReturnValue({ data: undefined, error: undefined });
+
+    renderWithProviders(<Component service={{ widget: { type: "fnosmusic" } }} />, {
+      settings: { hideErrors: false },
+    });
+
+    expect(useWidgetAPI).toHaveBeenCalledWith({ type: "fnosmusic" }, "unified", { refreshInterval: 15000 });
+  });
+
+  it("keeps rendering existing stats when a transient error occurs", () => {
+    useWidgetAPI.mockReturnValue({
+      data: {
+        stats: {
+          songs: 4454,
+          albums: 313,
+          artists: 242,
+        },
+        nowPlaying: null,
+      },
+      error: { message: "fnOS Music API HTTP error: 500" },
+    });
+
+    const { container } = renderWithProviders(<Component service={{ widget: { type: "fnosmusic" } }} />, {
+      settings: { hideErrors: false },
+    });
+
+    expect(container.querySelectorAll(".service-block")).toHaveLength(3);
+    expectBlockValue(container, "fnosmusic.songs", 4454);
+    expectBlockValue(container, "fnosmusic.albums", 313);
+    expectBlockValue(container, "fnosmusic.artists", 242);
+    expect(screen.queryByText("fnOS Music API HTTP error: 500")).not.toBeInTheDocument();
+  });
+
+  it("renders error container when no cached data exists or response includes data.error", () => {
+    useWidgetAPI.mockReturnValueOnce({
+      data: undefined,
+      error: { message: "Network error" },
+    });
+
+    const { rerender } = renderWithProviders(<Component service={{ widget: { type: "fnosmusic" } }} />, {
+      settings: { hideErrors: false },
+    });
+
+    expect(screen.getByText("widget.api_error", { exact: false })).toBeInTheDocument();
+    expect(screen.getByText("Network error")).toBeInTheDocument();
+
+    useWidgetAPI.mockReturnValueOnce({
+      data: { error: { message: "fnOS Music API HTTP error: 401" } },
+      error: undefined,
+    });
+
+    rerender(<Component service={{ widget: { type: "fnosmusic" } }} />);
+
+    expect(screen.getByText("fnOS Music API HTTP error: 401")).toBeInTheDocument();
+  });
 });
