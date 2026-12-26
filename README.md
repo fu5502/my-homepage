@@ -8,10 +8,15 @@
 
 ## ✨ 功能特性
 
-- **可视化后台 `/admin`**：在网页上直接管理站点链接（bookmarks）和分类（groups），以及**服务（services）和分组**（对应 `services.yaml`，含图标、跳转、健康检查、Docker 主机/容器、`widget` 监控组件与 `options` 列表），支持新增、编辑、删除、跨分组移动。
+- **可视化后台 `/admin`（6 大标签页）**：在网页上直接管理站点链接与分类（`bookmarks.yaml`）、服务与分组（`services.yaml`，含图标、跳转、健康检查、Docker 主机/容器、`widget` 与 `options` 原始 YAML 编辑）、站点信息、基础与背景设置（分组布局上限扩展至 `10` 列、模糊/饱和度/亮度实时预览）、数据备份导出与还原，以及 Watchtower 一键拉取更新。
+- **自定义与增强监控组件**：
+  - **飞牛音乐（`fnosmusic`）**：曲库统计 + 当前播放条（支持 5669 Helper 与播放历史降级、失败重试、双层缓存及鉴权错误快速失败）；
+  - **Komari（`komari`）**：集群概览与单节点遥测（单节点内存百分比显示 + 悬停查看 `used MB / total MB`）；
+  - **`customapi` 增强**：卡片块（`block`）模式支持 `additionalField` + `separator` 双字段拼接；当映射 `ram_used`（`suffix: MiB/MB`）且返回 `ram_total` 时自动渲染为与 `CPU` 等宽同字号的整数百分比，鼠标悬停显示精确 `used MB / total MB`。
+- **内网安全脱敏**：服务端输出前对 `ping` 与 `siteMonitor` 地址做布尔化脱敏，防止内网真实 IP 泄露到浏览器端源码中。
 - **实时写回原生配置**：后台操作会直接写回 `config/bookmarks.yaml` 或 `config/services.yaml`（修改前自动备份为 `.bak`），与 homepage 原生格式完全兼容；返回首页 SWR 自动刷新即可看到变化。`widget` / `options` 这类复杂结构在后台用原始 YAML 文本框编辑，零丢失。
 - **复用现有登录鉴权**：后台页面与 `api/admin/*` 接口自动受 homepage 的 `HOMEPAGE_AUTH_ENABLED`（密码 / OIDC）保护，无需另搞一套账号体系。
-- **Docker / NAS 友好**：官方 `Dockerfile`（Next.js standalone 输出）+ 一键 `docker-compose.yml`，配置目录通过挂载卷持久化，适合飞牛 NAS（FnOS）等环境。
+- **Docker / NAS 友好**：官方 `Dockerfile`（Next.js standalone 输出）+ 一键 `docker-compose.yml`（含同机 Watchtower 编排），配置目录通过挂载卷持久化，适合飞牛 NAS（FnOS）等环境。
 - **GHCR 自动构建**：推送代码后 GitHub Actions 自动构建多架构镜像并推送到 `ghcr.io/fu5502/my-homepage`，重装/多设备一键拉取。
 
 ---
@@ -164,10 +169,14 @@ docker compose up -d
 
 ## 🖱️ 使用后台管理
 
-后台 `/admin` 顶部有两个标签：
+后台 `/admin` 顶部有六个标签页：
 
-- **书签 / 链接**：管理 `bookmarks.yaml` 的分类与站点链接（名称、URL、缩写、图标、描述）。
-- **服务 / 分组**：管理 `services.yaml` 的分组与服务。
+- **书签 / 链接**：管理 `bookmarks.yaml` 的分类与站点链接（名称、URL、缩写、图标、描述），支持拖拽排序。
+- **服务 / 分组**：管理 `services.yaml` 的分组与服务，支持拖拽排序。
+- **站点信息**：配置页脚与站点展示信息。
+- **基础与背景设置**：管理背景模糊/饱和度/亮度实时预览与分组布局列数（上限 `10` 列）。
+- **数据备份**：导出与还原配置内容快照。
+- **系统更新**：对比镜像版本并触发同机 Watchtower 一键拉取与重建。
 
 **管理服务步骤：**
 
@@ -182,16 +191,26 @@ docker compose up -d
 ## 📁 新增 / 改动的文件（相对上游）
 
 ```
-src/utils/config/admin.js          # 读取/写回 config/bookmarks.yaml 与 services.yaml（备份 + 原子写）
-src/pages/api/admin/bookmarks.js   # 书签 CRUD 接口（GET/POST/PUT/DELETE）
-src/pages/api/admin/groups.js      # 分类 CRUD 接口（GET/POST/DELETE）
-src/pages/api/admin/services.js    # 服务 CRUD 接口（GET/POST/PUT/DELETE）
-src/pages/api/admin/service-groups.js  # 服务分组 CRUD 接口（GET/POST/DELETE）
-src/pages/admin.jsx                # 后台管理页面（书签 / 服务 双标签）
-src/pages/index.jsx                # 首页新增「后台管理」入口（齿轮图标）
+src/utils/config/admin.js               # 读取/写回 config/bookmarks.yaml 与 services.yaml（备份 + 原子写）
+src/utils/config/service-helpers.js     # ping / siteMonitor 布尔化脱敏
+src/components/services/widget/block.jsx# 通用统计块支持 title 悬停提示与 compact 单行模式
+src/widgets/fnosmusic/                  # 飞牛音乐监控组件（Helper/降级/重试/双层缓存）
+src/widgets/komari/                     # Komari 服务器监控组件（百分比 + 悬停 MB 用量）
+src/widgets/customapi/component.jsx     # 块模式 ram_used/ram_total 百分比+悬停 MB 提示与 additionalField 拼接
+src/pages/api/admin/bookmarks.js        # 书签 CRUD & PATCH 排序接口
+src/pages/api/admin/groups.js           # 分类 CRUD 接口
+src/pages/api/admin/services.js         # 服务 CRUD & PATCH 排序接口
+src/pages/api/admin/service-groups.js   # 服务分组 CRUD 接口
+src/pages/api/admin/site.js             # 站点信息配置接口
+src/pages/api/admin/settings.js         # 基础与背景/布局设置接口（上限 10 列）
+src/pages/api/admin/backup.js           # 配置快照导出与还原接口
+src/pages/api/admin/update.js           # Watchtower HTTP API 一键更新接口
+src/pages/admin.jsx                     # 后台管理页面（6 大标签页）
+src/pages/index.jsx                     # 首页新增「后台管理」入口（齿轮图标）
 .github/workflows/fork-docker-publish.yml  # GHCR 多架构自动构建
-docker-compose.yml                 # 飞牛 NAS / 通用部署
-.npmrc                             # shamefully-hoist=true（Next 16 + pnpm 兼容性修复）
+docker-compose.yml                      # 飞牛 NAS / 通用部署（含 Watchtower）
+.npmrc                                  # shamefully-hoist=true（Next 16 + pnpm 兼容性修复）
+AGENTS.md / CLAUDE.md                   # 项目架构与智能体协作指南
 ```
 
 ---

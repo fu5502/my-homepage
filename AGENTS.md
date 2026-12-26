@@ -17,7 +17,27 @@
   - **原子写与自动备份**：写入配置文件前自动生成 `.bak` 备份文件，并通过 `.tmp` 文件原子重命名，确保配置永不因崩溃损坏；
   - **原生权限复用**：直接接入 Homepage 内置的 `HOMEPAGE_AUTH_*` 登录鉴权，无需额外账号系统。
 - **发布与部署模式**：
-  GitHub Actions 会在推送至 `main` 分支时自动构建多架构 Docker 镜像（`linux/amd64`, `linux/arm64`）并推送到 GitHub Container Registry：`ghcr.io/fu5502/my-homepage:latest`，主要面向飞牛 NAS（FnOS）、群晖 DSM 或 Linux 服务器。
+  GitHub Actions 会在推送至 `main` 分支时自动构建多架构 Docker 镜像（`linux/amd64`, `linux/arm64`）并推送到 GitHub Container Registry：`ghcr.io/fu5502/my-homepage:latest`，主要面向飞牛 NAS（FnOS）、群晖 DSM 或 Linux 服务器，并支持搭配同机 Watchtower 在后台一键拉取更新。
+
+---
+
+## 1.5 项目当前状态基线（2026-12-27）
+
+- **当前分支与基线**：`main` 分支最新功能提交 `e65d14d`（对应镜像 `ghcr.io/fu5502/my-homepage:latest`），GitHub Actions `Tests`、`Lint`、`Fork Docker Build & Push (GHCR)` 均处于绿色通过状态。
+- **已落地核心二开能力**：
+  - **可视化后台 `/admin`（6 大标签页）**：
+    1. `bookmarks`（书签 / 链接）：增删改查、跨分组移动、原地排序保护、HTML5 拖拽排序；
+    2. `services`（服务 / 分组）：增删改查、Docker/健康检查、原始 YAML 编辑 `widget`/`options`、拖拽排序；
+    3. `site`（站点信息）：页脚与站点元信息配置；
+    4. `settings`（基础与背景设置）：分组布局列数上限扩展至 `10` 列、背景模糊/饱和度/亮度内联滤镜实时预览；
+    5. `backup`（数据备份）：纯内容快照导出与还原；
+    6. `update`（系统更新）：对接同机 Watchtower HTTP API，支持版本对比与一键拉取重建容器。
+  - **前端安全脱敏**：`src/utils/config/service-helpers.js` 在输出至客户端前对 `service.ping` 与 `service.siteMonitor` 进行布尔化脱敏，避免内网真实 IP 或拓扑泄露至页面 HTML 与 `__NEXT_DATA__`。
+  - **飞牛音乐监控组件（`fnosmusic`）**：支持曲库统计与当前播放条（可选对接 5669 Helper，播放结束自动隐藏，无 Helper 时降级 `play-history`）；具备 `Connection: close` 重试、fresh/stale 双层缓存、`401`/`403` 快速失败并清理缓存、默认 `15000ms` 刷新。
+  - **Komari 服务器监控组件（`komari`）**：支持集群概览与单节点（`nodeId`）模式（兼容公开访问与 Bearer Token 私有模式）；单节点内存显示百分比，并在悬停 `title` 提示中展示整数 `used MB / total MB`。
+  - **`customapi` 与通用 `Block` 增强**：
+    - `src/components/services/widget/block.jsx` 新增 `title` 悬停提示属性与可选 `compact` 单行紧凑模式（`flex-[1.6]` + `text-[10px] leading-5 whitespace-nowrap`）。
+    - `src/widgets/customapi/component.jsx` 卡片块（`block`）模式新增 `additionalField` + `separator`（默认 `" / "`）双字段拼接能力；当配置 `field: "ram_used"`、`suffix: "MiB"` 或 `"MB"` 且接口同时返回 `ram_total > 0` 时，自动渲染为与旁边 `CPU` 等宽同字号的**整数百分比**（如 `26%`、`81%`），鼠标悬停 `title` 显示精确 `used MB / total MB`（如 `1545 MB / 5925 MB`），并保留 `highlightValue` 为百分比数值。
 
 ---
 
@@ -28,18 +48,38 @@
 ```
 homepage/
 ├── src/
+│   ├── components/services/widget/
+│   │   ├── block.jsx                # 通用统计块（新增 title 悬停提示与 compact 单行模式）
+│   │   └── block.test.jsx           # Block 组件单元测试
 │   ├── utils/config/
 │   │   ├── admin.js                 # 核心配置读写工具库（重点）
-│   │   └── admin.test.js            # admin 工具函数的单元测试
+│   │   ├── admin.test.js            # admin 工具函数的单元测试
+│   │   └── service-helpers.js       # 服务配置加载与 ping/siteMonitor 布尔化脱敏
+│   ├── widgets/
+│   │   ├── customapi/
+│   │   │   ├── component.jsx        # 块模式 ram_used/ram_total 百分比+悬停 MB 提示与 additionalField 拼接
+│   │   │   └── component.test.jsx   # customapi 组件单元测试
+│   │   ├── fnosmusic/               # 飞牛音乐自定义监控组件（重试、双层缓存、401/403 快速失败）
+│   │   │   ├── component.jsx / component.test.jsx
+│   │   │   ├── proxy.js / proxy.test.js
+│   │   │   └── widget.js / widget.test.js
+│   │   └── komari/                  # Komari（小鞠探针）自定义监控组件（百分比+悬停 MB 提示）
+│   │       ├── component.jsx / component.test.jsx
+│   │       ├── proxy.js / proxy.test.js
+│   │       └── widget.js / widget.test.js
 │   ├── pages/
-│   │   ├── admin.jsx                # 可视化管理面板页面（/admin）
+│   │   ├── admin.jsx                # 可视化管理面板页面（/admin，6 标签页）
 │   │   ├── index.jsx                # 首页仪表盘（右下角植入齿轮入口）
 │   │   └── api/
-│   │       └── admin/               # 后台 CRUD API 接口集合
+│   │       └── admin/               # 后台 API 接口集合（共 8 个路由）
 │   │           ├── bookmarks.js     # 书签 CRUD & PATCH 排序
 │   │           ├── groups.js        # 书签分类 CRUD
 │   │           ├── services.js      # 服务 CRUD & PATCH 排序
-│   │           └── service-groups.js# 服务分组 CRUD
+│   │           ├── service-groups.js# 服务分组 CRUD
+│   │           ├── site.js          # 站点信息配置读写
+│   │           ├── settings.js      # 基础与背景/布局设置（含最多 10 列）
+│   │           ├── backup.js        # 配置快照导出与还原
+│   │           └── update.js        # Watchtower HTTP API 一键拉取更新
 │   └── __tests__/
 │       ├── pages/api/admin/bookmarks.test.js # 书签 API 测试
 │       └── pages/index.test.jsx     # 首页渲染与滤镜测试
@@ -47,9 +87,10 @@ homepage/
 │   ├── fork-docker-publish.yml      # GHCR 镜像构建工作流
 │   ├── lint.yml                     # 代码风格检查（Prettier + ESLint）
 │   └── test.yml                     # Vitest 单元测试工作流
-├── docker-compose.yml               # 飞牛 NAS / 生产部署配置文件
+├── docker-compose.yml               # 飞牛 NAS / 生产部署配置文件（含 Watchtower）
 ├── .env.example                     # 敏感环境变量模版
 ├── .npmrc                           # 配置 shamefully-hoist=true 确保依赖解析
+├── CLAUDE.md                        # AI 智能体速查规范
 └── AGENTS.md                        # 本指南
 ```
 
@@ -126,6 +167,19 @@ GitHub Actions 的 `Lint` 工作流会运行 `pre-commit`，严格校验 `pretti
 
 - 当前二开开发分支为 `main`。
 - 推送至 `main` 分支后会触发 `Fork Docker Build & Push (GHCR)`，自动构建 `ghcr.io/fu5502/my-homepage:latest`。
+
+### 4. Windows `core.autocrlf=true` 与暂存规范
+
+- 在 Windows 环境下由于 `core.autocrlf=true`，`git status` 可能将大量未修改文件标为 `M`。**严禁执行 `git add .` 或 `git add -A`**，必须显式指定改动文件路径，并在提交前用 `git diff --cached --stat` 核对暂存清单。
+
+### 5. `renderWithProviders` 测试陷阱
+
+- `src/test-utils/render-with-providers.jsx` 直接将 `ui` 包裹在 `<SettingsContext.Provider>` 中而非使用 RTL `wrapper` 参数，因此在单测里直接调用 `rerender(...)` 会卸载 `SettingsContext`。需要重新渲染时请先调用 `unmount()`，再重新执行 `renderWithProviders(...)`。
+
+### 6. ESLint 与 EditorConfig 细节
+
+- `.editorconfig` 规定 `end_of_line = lf`、`max_line_length = 120`，CI `pre-commit` 会严格校验（含 `prettier@3.3.3` + `prettier-plugin-organize-imports@4.1.0`）。
+- `src/components/services/widget/block.jsx` 当前被 ESLint 配置忽略，直接传给 `npx eslint` 会产生 1 条 ignore warning（0 个错误），属预期现象。
 
 ---
 
