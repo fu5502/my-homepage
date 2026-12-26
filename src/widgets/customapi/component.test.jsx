@@ -230,7 +230,11 @@ describe("widgets/customapi/component", () => {
     );
 
     expect(screen.getByText("内存")).toBeInTheDocument();
-    expect(screen.getByText("777 MB / 958 MB")).toBeInTheDocument();
+    const valueEl = screen.getByText("777 MB / 958 MB");
+    expect(valueEl).toBeInTheDocument();
+    expect(valueEl.className).toContain("whitespace-nowrap");
+    expect(valueEl.className).toContain("text-[10px]");
+    expect(valueEl.closest(".service-block").className).toContain("flex-[1.6]");
   });
 
   it("formats ram_used >= 1024 without grouping commas when ram_total is present", () => {

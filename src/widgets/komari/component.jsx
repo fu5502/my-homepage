@@ -72,6 +72,7 @@ export default function Component({ service }) {
           label="komari.memory"
           value={memoryDisplay ?? t("common.percent", { value: data.ram?.percent, maximumFractionDigits: 1 })}
           highlightValue={data.ram?.percent}
+          compact={Boolean(memoryDisplay)}
         />
         <Block
           label="komari.disk"

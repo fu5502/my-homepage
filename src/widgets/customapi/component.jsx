@@ -162,20 +162,20 @@ function formatRamUsedTotal(mapping, customData) {
   return `${Math.round(Math.max(0, used))} MB / ${Math.round(total)} MB`;
 }
 
-function formatBlockValue(t, mapping, customData) {
+function formatBlockDisplay(t, mapping, customData) {
   const ramUsedTotal = formatRamUsedTotal(mapping, customData);
   if (ramUsedTotal !== null) {
-    return ramUsedTotal;
+    return { value: ramUsedTotal, compact: true };
   }
 
   const primaryValue = formatValue(t, mapping, getValue(mapping.field, customData));
   if (mapping?.additionalField) {
     const secondaryValue = formatValue(t, mapping.additionalField, getValue(mapping.additionalField.field, customData));
     const separator = mapping.separator ?? " / ";
-    return `${primaryValue}${separator}${secondaryValue}`;
+    return { value: `${primaryValue}${separator}${secondaryValue}`, compact: true };
   }
 
-  return primaryValue;
+  return { value: primaryValue, compact: false };
 }
 
 function getColor(mapping, customData) {
@@ -359,9 +359,10 @@ export default function Component({ service }) {
     default:
       return (
         <Container service={service}>
-          {mappings.slice(0, 4).map((mapping) => (
-            <Block label={mapping.label} key={mapping.label} value={formatBlockValue(t, mapping, customData)} />
-          ))}
+          {mappings.slice(0, 4).map((mapping) => {
+            const { value, compact } = formatBlockDisplay(t, mapping, customData);
+            return <Block label={mapping.label} key={mapping.label} value={value} compact={compact} />;
+          })}
         </Container>
       );
   }

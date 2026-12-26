@@ -61,4 +61,21 @@ describe("components/services/widget/block", () => {
     expect(el.getAttribute("data-highlight-level")).toBe("warn");
     expect(el.className).toContain("warn-class");
   });
+
+  it("applies compact single-line styling when compact is true", () => {
+    const { container } = renderWithProviders(<Block label="mem.label" value="1531 MB / 5925 MB" compact />, {
+      settings: {},
+    });
+
+    const el = container.querySelector(".service-block");
+    expect(el).not.toBeNull();
+    expect(el.className).toContain("flex-[1.6]");
+    expect(el.className).not.toContain("flex-1 ");
+
+    const valueEl = container.querySelector(".service-block > div:first-child");
+    expect(valueEl).not.toBeNull();
+    expect(valueEl.className).toContain("text-[10px]");
+    expect(valueEl.className).toContain("leading-5");
+    expect(valueEl.className).toContain("whitespace-nowrap");
+  });
 });
