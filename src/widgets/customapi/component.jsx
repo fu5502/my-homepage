@@ -133,7 +133,7 @@ function formatValue(t, mapping, rawValue) {
   return value;
 }
 
-function formatRamUsedTotal(mapping, customData) {
+function formatRamUsage(t, mapping, customData) {
   if (mapping?.field !== "ram_used" || mapping?.additionalField) {
     return null;
   }
@@ -159,13 +159,20 @@ function formatRamUsedTotal(mapping, customData) {
     return null;
   }
 
-  return `${Math.round(Math.max(0, used))} MB / ${Math.round(total)} MB`;
+  const clampedUsed = Math.max(0, used);
+  const percent = Math.round((clampedUsed / total) * 100);
+  return {
+    value: t("common.percent", { value: percent, maximumFractionDigits: 0 }),
+    highlightValue: percent,
+    title: `${Math.round(clampedUsed)} MB / ${Math.round(total)} MB`,
+    compact: false,
+  };
 }
 
 function formatBlockDisplay(t, mapping, customData) {
-  const ramUsedTotal = formatRamUsedTotal(mapping, customData);
-  if (ramUsedTotal !== null) {
-    return { value: ramUsedTotal, compact: true };
+  const ramUsage = formatRamUsage(t, mapping, customData);
+  if (ramUsage !== null) {
+    return ramUsage;
   }
 
   const primaryValue = formatValue(t, mapping, getValue(mapping.field, customData));
@@ -360,8 +367,17 @@ export default function Component({ service }) {
       return (
         <Container service={service}>
           {mappings.slice(0, 4).map((mapping) => {
-            const { value, compact } = formatBlockDisplay(t, mapping, customData);
-            return <Block label={mapping.label} key={mapping.label} value={value} compact={compact} />;
+            const { value, highlightValue, title, compact } = formatBlockDisplay(t, mapping, customData);
+            return (
+              <Block
+                label={mapping.label}
+                key={mapping.label}
+                value={value}
+                highlightValue={highlightValue}
+                title={title}
+                compact={compact}
+              />
+            );
           })}
         </Container>
       );

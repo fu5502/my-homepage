@@ -78,4 +78,14 @@ describe("components/services/widget/block", () => {
     expect(valueEl.className).toContain("leading-5");
     expect(valueEl.className).toContain("whitespace-nowrap");
   });
+
+  it("renders title tooltip on the block container when title is provided", () => {
+    const { container } = renderWithProviders(<Block label="mem.label" value="26%" title="1545 MB / 5925 MB" />, {
+      settings: {},
+    });
+
+    const el = container.querySelector(".service-block");
+    expect(el).not.toBeNull();
+    expect(el.getAttribute("title")).toBe("1545 MB / 5925 MB");
+  });
 });

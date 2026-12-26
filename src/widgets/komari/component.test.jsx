@@ -98,10 +98,11 @@ describe("widgets/komari/component", () => {
     expectBlockValue(container, "komari.name", "Tokyo-01");
     expectBlockValue(container, "komari.status", "komari.online");
     expectBlockValue(container, "komari.cpu", 25.5);
-    expectBlockValue(container, "komari.memory", "777 MB / 958 MB");
+    expectBlockValue(container, "komari.memory", 81.1);
+    expect(screen.getByText("komari.memory").closest(".service-block").getAttribute("title")).toBe("777 MB / 958 MB");
   });
 
-  it("formats memory >= 1 GB in integer MB (1024-based)", () => {
+  it("shows MB usage tooltip for memory >= 1 GB while displaying percentage", () => {
     useWidgetAPI.mockReturnValue({
       data: {
         mode: "node",
@@ -119,10 +120,11 @@ describe("widgets/komari/component", () => {
       settings: { hideErrors: false },
     });
 
-    expectBlockValue(container, "komari.memory", "1536 MB / 2048 MB");
+    expectBlockValue(container, "komari.memory", 75);
+    expect(screen.getByText("komari.memory").closest(".service-block").getAttribute("title")).toBe("1536 MB / 2048 MB");
   });
 
-  it("falls back to percentage when ram total is missing or zero", () => {
+  it("omits memory tooltip when ram total is missing or zero", () => {
     useWidgetAPI.mockReturnValue({
       data: {
         mode: "node",
@@ -140,6 +142,7 @@ describe("widgets/komari/component", () => {
     });
 
     expectBlockValue(container, "komari.memory", 45.2);
+    expect(screen.getByText("komari.memory").closest(".service-block").getAttribute("title")).toBeNull();
   });
 
   it("respects fields filtering in single node mode", () => {

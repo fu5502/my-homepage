@@ -6,7 +6,7 @@ import { BlockHighlightContext } from "./highlight-context";
 
 import { evaluateHighlight, getHighlightClass } from "utils/highlights";
 
-export default function Block({ value, highlightValue, label, field, compact = false }) {
+export default function Block({ value, highlightValue, label, field, title, compact = false }) {
   const { t } = useTranslation();
   const highlightConfig = useContext(BlockHighlightContext);
 
@@ -45,6 +45,7 @@ export default function Block({ value, highlightValue, label, field, compact = f
       )}
       data-highlight-level={highlight?.level}
       data-highlight-source={highlight?.source}
+      title={title}
     >
       <div className={classNames("font-thin", compact ? "text-[10px] leading-5 whitespace-nowrap" : "text-sm")}>
         {value === undefined || value === null ? "-" : value}

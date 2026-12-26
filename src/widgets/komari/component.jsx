@@ -57,7 +57,7 @@ export default function Component({ service }) {
 
   if (data.mode === "node") {
     const netTotal = (data.network?.up || 0) + (data.network?.down || 0);
-    const memoryDisplay = formatMemoryUsage(data.ram);
+    const memoryTooltip = formatMemoryUsage(data.ram);
 
     return (
       <Container service={service}>
@@ -70,9 +70,9 @@ export default function Component({ service }) {
         />
         <Block
           label="komari.memory"
-          value={memoryDisplay ?? t("common.percent", { value: data.ram?.percent, maximumFractionDigits: 1 })}
+          value={t("common.percent", { value: data.ram?.percent, maximumFractionDigits: 1 })}
           highlightValue={data.ram?.percent}
-          compact={Boolean(memoryDisplay)}
+          title={memoryTooltip ?? undefined}
         />
         <Block
           label="komari.disk"

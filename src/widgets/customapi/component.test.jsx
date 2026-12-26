@@ -200,7 +200,7 @@ describe("widgets/customapi/component", () => {
     expect(screen.getByText("3 items")).toBeInTheDocument();
   });
 
-  it("formats ram_used with ram_total as used MB / total MB in block display", () => {
+  it("formats ram_used with ram_total as integer percent with MB tooltip in block display", () => {
     useWidgetAPI.mockReturnValue({
       data: {
         cpu: 3,
@@ -230,18 +230,20 @@ describe("widgets/customapi/component", () => {
     );
 
     expect(screen.getByText("内存")).toBeInTheDocument();
-    const valueEl = screen.getByText("777 MB / 958 MB");
+    const valueEl = screen.getByText("81");
     expect(valueEl).toBeInTheDocument();
-    expect(valueEl.className).toContain("whitespace-nowrap");
-    expect(valueEl.className).toContain("text-[10px]");
-    expect(valueEl.closest(".service-block").className).toContain("flex-[1.6]");
+    expect(valueEl.className).toContain("text-sm");
+    const blockEl = valueEl.closest(".service-block");
+    expect(blockEl.className).toContain("flex-1");
+    expect(blockEl.className).not.toContain("flex-[1.6]");
+    expect(blockEl.getAttribute("title")).toBe("777 MB / 958 MB");
   });
 
-  it("formats ram_used >= 1024 without grouping commas when ram_total is present", () => {
+  it("formats ram_used >= 1024 as integer percent with non-grouped MB tooltip", () => {
     useWidgetAPI.mockReturnValue({
       data: {
-        ram_used: 1542.2,
-        ram_total: 6144,
+        ram_used: 1545,
+        ram_total: 5925,
       },
       error: undefined,
     });
@@ -265,7 +267,9 @@ describe("widgets/customapi/component", () => {
       { settings: { hideErrors: false } },
     );
 
-    expect(screen.getByText("1542 MB / 6144 MB")).toBeInTheDocument();
+    const valueEl = screen.getByText("26");
+    expect(valueEl).toBeInTheDocument();
+    expect(valueEl.closest(".service-block").getAttribute("title")).toBe("1545 MB / 5925 MB");
   });
 
   it("falls back to standard formatting when ram_total is missing or zero", () => {
