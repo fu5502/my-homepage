@@ -79,7 +79,7 @@ describe("widgets/komari/component", () => {
         name: "Tokyo-01",
         status: "online",
         cpu: 25.5,
-        ram: { percent: 45.2, used: 4000, total: 8000 },
+        ram: { percent: 81.1, used: 777 * 1024 * 1024, total: 958 * 1024 * 1024 },
         disk: { percent: 60.0, used: 60000, total: 100000 },
         network: { up: 102400, down: 2048000 },
         uptime: 7200,
@@ -98,6 +98,47 @@ describe("widgets/komari/component", () => {
     expectBlockValue(container, "komari.name", "Tokyo-01");
     expectBlockValue(container, "komari.status", "komari.online");
     expectBlockValue(container, "komari.cpu", 25.5);
+    expectBlockValue(container, "komari.memory", "777 MB / 958 MB");
+  });
+
+  it("formats memory >= 1 GB in integer MB (1024-based)", () => {
+    useWidgetAPI.mockReturnValue({
+      data: {
+        mode: "node",
+        uuid: "uuid-2",
+        name: "HK-01",
+        status: "online",
+        cpu: 10,
+        ram: { percent: 75, used: 1536 * 1024 * 1024, total: 2048 * 1024 * 1024 },
+        disk: { percent: 20 },
+      },
+      error: undefined,
+    });
+
+    const { container } = renderWithProviders(<Component service={{ widget: { type: "komari", nodeId: "HK-01" } }} />, {
+      settings: { hideErrors: false },
+    });
+
+    expectBlockValue(container, "komari.memory", "1536 MB / 2048 MB");
+  });
+
+  it("falls back to percentage when ram total is missing or zero", () => {
+    useWidgetAPI.mockReturnValue({
+      data: {
+        mode: "node",
+        uuid: "uuid-3",
+        name: "SG-01",
+        status: "online",
+        cpu: 12,
+        ram: { percent: 45.2, used: 0, total: 0 },
+      },
+      error: undefined,
+    });
+
+    const { container } = renderWithProviders(<Component service={{ widget: { type: "komari", nodeId: "SG-01" } }} />, {
+      settings: { hideErrors: false },
+    });
+
     expectBlockValue(container, "komari.memory", 45.2);
   });
 

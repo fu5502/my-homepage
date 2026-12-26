@@ -4,6 +4,22 @@ import { useTranslation } from "next-i18next/pages";
 
 import useWidgetAPI from "utils/proxy/use-widget-api";
 
+const BYTES_PER_MIB = 1024 * 1024;
+
+function formatMemoryUsage(ram) {
+  const usedBytes = Number(ram?.used);
+  const totalBytes = Number(ram?.total);
+
+  if (!Number.isFinite(usedBytes) || !Number.isFinite(totalBytes) || totalBytes <= 0) {
+    return null;
+  }
+
+  const usedMb = Math.round(Math.max(0, usedBytes) / BYTES_PER_MIB);
+  const totalMb = Math.round(totalBytes / BYTES_PER_MIB);
+
+  return `${usedMb} MB / ${totalMb} MB`;
+}
+
 export default function Component({ service }) {
   const { t } = useTranslation();
   const { widget } = service;
@@ -41,6 +57,7 @@ export default function Component({ service }) {
 
   if (data.mode === "node") {
     const netTotal = (data.network?.up || 0) + (data.network?.down || 0);
+    const memoryDisplay = formatMemoryUsage(data.ram);
 
     return (
       <Container service={service}>
@@ -53,7 +70,7 @@ export default function Component({ service }) {
         />
         <Block
           label="komari.memory"
-          value={t("common.percent", { value: data.ram?.percent, maximumFractionDigits: 1 })}
+          value={memoryDisplay ?? t("common.percent", { value: data.ram?.percent, maximumFractionDigits: 1 })}
           highlightValue={data.ram?.percent}
         />
         <Block
