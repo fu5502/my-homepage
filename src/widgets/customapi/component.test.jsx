@@ -199,4 +199,137 @@ describe("widgets/customapi/component", () => {
     expect(screen.getByText("Count")).toBeInTheDocument();
     expect(screen.getByText("3 items")).toBeInTheDocument();
   });
+
+  it("formats ram_used with ram_total as used MB / total MB in block display", () => {
+    useWidgetAPI.mockReturnValue({
+      data: {
+        cpu: 3,
+        ram_used: 777.4,
+        ram_total: 958,
+      },
+      error: undefined,
+    });
+
+    renderWithProviders(
+      <Component
+        service={{
+          widget: {
+            type: "customapi",
+            mappings: [
+              {
+                field: "ram_used",
+                label: "内存",
+                format: "number",
+                suffix: "MiB",
+              },
+            ],
+          },
+        }}
+      />,
+      { settings: { hideErrors: false } },
+    );
+
+    expect(screen.getByText("内存")).toBeInTheDocument();
+    expect(screen.getByText("777 MB / 958 MB")).toBeInTheDocument();
+  });
+
+  it("formats ram_used >= 1024 without grouping commas when ram_total is present", () => {
+    useWidgetAPI.mockReturnValue({
+      data: {
+        ram_used: 1542.2,
+        ram_total: 6144,
+      },
+      error: undefined,
+    });
+
+    renderWithProviders(
+      <Component
+        service={{
+          widget: {
+            type: "customapi",
+            mappings: [
+              {
+                field: "ram_used",
+                label: "内存",
+                format: "number",
+                suffix: "MiB",
+              },
+            ],
+          },
+        }}
+      />,
+      { settings: { hideErrors: false } },
+    );
+
+    expect(screen.getByText("1542 MB / 6144 MB")).toBeInTheDocument();
+  });
+
+  it("falls back to standard formatting when ram_total is missing or zero", () => {
+    useWidgetAPI.mockReturnValue({
+      data: {
+        ram_used: 77,
+        ram_total: 0,
+      },
+      error: undefined,
+    });
+
+    renderWithProviders(
+      <Component
+        service={{
+          widget: {
+            type: "customapi",
+            mappings: [
+              {
+                field: "ram_used",
+                label: "内存",
+                format: "number",
+                suffix: "MiB",
+              },
+            ],
+          },
+        }}
+      />,
+      { settings: { hideErrors: false } },
+    );
+
+    expect(screen.getByText("77 MiB")).toBeInTheDocument();
+  });
+
+  it("supports combining additionalField with separator in block display", () => {
+    useWidgetAPI.mockReturnValue({
+      data: {
+        disk_used: 317,
+        disk_total: 2926,
+      },
+      error: undefined,
+    });
+
+    renderWithProviders(
+      <Component
+        service={{
+          widget: {
+            type: "customapi",
+            mappings: [
+              {
+                field: "disk_used",
+                label: "磁盘",
+                format: "number",
+                suffix: "MB",
+                separator: " / ",
+                additionalField: {
+                  field: "disk_total",
+                  format: "number",
+                  suffix: "MB",
+                },
+              },
+            ],
+          },
+        }}
+      />,
+      { settings: { hideErrors: false } },
+    );
+
+    expect(screen.getByText("磁盘")).toBeInTheDocument();
+    expect(screen.getByText("317 MB / 2926 MB")).toBeInTheDocument();
+  });
 });

@@ -133,6 +133,51 @@ function formatValue(t, mapping, rawValue) {
   return value;
 }
 
+function formatRamUsedTotal(mapping, customData) {
+  if (mapping?.field !== "ram_used" || mapping?.additionalField) {
+    return null;
+  }
+
+  if (mapping?.format && mapping.format !== "number" && mapping.format !== "float") {
+    return null;
+  }
+
+  const suffix = typeof mapping?.suffix === "string" ? mapping.suffix.trim() : "";
+  if (suffix !== "MiB" && suffix !== "MB") {
+    return null;
+  }
+
+  const usedRaw = getValue("ram_used", customData);
+  const totalRaw = getValue("ram_total", customData);
+  if (usedRaw === null || usedRaw === undefined || totalRaw === null || totalRaw === undefined) {
+    return null;
+  }
+
+  const used = Number(usedRaw);
+  const total = Number(totalRaw);
+  if (!Number.isFinite(used) || !Number.isFinite(total) || total <= 0) {
+    return null;
+  }
+
+  return `${Math.round(Math.max(0, used))} MB / ${Math.round(total)} MB`;
+}
+
+function formatBlockValue(t, mapping, customData) {
+  const ramUsedTotal = formatRamUsedTotal(mapping, customData);
+  if (ramUsedTotal !== null) {
+    return ramUsedTotal;
+  }
+
+  const primaryValue = formatValue(t, mapping, getValue(mapping.field, customData));
+  if (mapping?.additionalField) {
+    const secondaryValue = formatValue(t, mapping.additionalField, getValue(mapping.additionalField.field, customData));
+    const separator = mapping.separator ?? " / ";
+    return `${primaryValue}${separator}${secondaryValue}`;
+  }
+
+  return primaryValue;
+}
+
 function getColor(mapping, customData) {
   const value = getValue(mapping.additionalField.field, customData);
   const { color } = mapping.additionalField;
@@ -315,11 +360,7 @@ export default function Component({ service }) {
       return (
         <Container service={service}>
           {mappings.slice(0, 4).map((mapping) => (
-            <Block
-              label={mapping.label}
-              key={mapping.label}
-              value={formatValue(t, mapping, getValue(mapping.field, customData))}
-            />
+            <Block label={mapping.label} key={mapping.label} value={formatBlockValue(t, mapping, customData)} />
           ))}
         </Container>
       );
