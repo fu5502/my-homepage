@@ -8,6 +8,7 @@ import "styles/theme.css";
 import { SWRConfig } from "swr";
 import { CollapseProvider } from "utils/contexts/collapse";
 import { ColorProvider } from "utils/contexts/color";
+import { ContextMenuProvider } from "utils/contexts/context-menu";
 import { SettingsProvider } from "utils/contexts/settings";
 import { TabProvider } from "utils/contexts/tab";
 import { ThemeProvider } from "utils/contexts/theme";
@@ -95,9 +96,11 @@ function MyApp({ Component, pageProps }) {
           <ThemeProvider>
             <SettingsProvider>
               <CollapseProvider>
-                <TabProvider>
-                  <Component {...pageProps} />
-                </TabProvider>
+                <ContextMenuProvider>
+                  <TabProvider>
+                    <Component {...pageProps} />
+                  </TabProvider>
+                </ContextMenuProvider>
               </CollapseProvider>
             </SettingsProvider>
           </ThemeProvider>

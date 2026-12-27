@@ -23,7 +23,7 @@ const EMPTY_FORM = {
   description: "",
 };
 
-export default function BookmarksPanel({ onDataChanged }) {
+export default function BookmarksPanel({ onDataChanged, initialEdit = null, onInitialEditConsumed }) {
   const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -45,6 +45,7 @@ export default function BookmarksPanel({ onDataChanged }) {
 
   const nameInputRef = useRef(null);
   const initializedExpand = useRef(false);
+  const consumedEditRef = useRef("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -68,6 +69,30 @@ export default function BookmarksPanel({ onDataChanged }) {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (!initialEdit || !initialEdit.group || !initialEdit.name || groups.length === 0) return;
+    const token = `${initialEdit.group}::${initialEdit.name}`;
+    if (consumedEditRef.current === token) return;
+    const g = groups.find((x) => x.name === initialEdit.group);
+    const bm = g?.bookmarks?.find((b) => b.name === initialEdit.name);
+    if (bm) {
+      consumedEditRef.current = token;
+      setExpanded((prev) => new Set([...prev, g.name]));
+      setEditing({ group: g.name, name: bm.name });
+      setDuplicates([]);
+      setCandidateIcons([]);
+      setForm({
+        group: g.name,
+        name: bm.name,
+        href: bm.href || "",
+        abbr: bm.abbr || "",
+        icon: bm.icon || "",
+        description: bm.description || "",
+      });
+      onInitialEditConsumed?.();
+    }
+  }, [initialEdit, groups, onInitialEditConsumed]);
 
   const toggleGroup = (name) =>
     setExpanded((prev) => {

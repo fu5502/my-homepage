@@ -3,7 +3,7 @@ import Item from "components/bookmarks/item";
 
 import { columnMap } from "../../utils/layout/columns";
 
-export default function List({ bookmarks, layout, bookmarksStyle }) {
+export default function List({ groupName, bookmarks, layout, bookmarksStyle }) {
   let classes = layout?.style === "row" ? `grid ${columnMap[layout?.columns]} gap-x-2` : "flex flex-col bookmark-list";
   const style = {};
   if (layout?.iconsOnly || bookmarksStyle === "icons") {
@@ -15,6 +15,7 @@ export default function List({ bookmarks, layout, bookmarksStyle }) {
       {bookmarks.map((bookmark) => (
         <Item
           key={`${bookmark.name}-${bookmark.href}`}
+          groupName={groupName}
           bookmark={bookmark}
           iconOnly={layout?.iconsOnly || bookmarksStyle === "icons"}
         />

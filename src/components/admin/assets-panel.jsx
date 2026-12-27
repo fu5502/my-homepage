@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BiImage, BiLock, BiTrash, BiUpload } from "react-icons/bi";
+import { BiCloudDownload, BiImage, BiLock, BiTrash, BiUpload } from "react-icons/bi";
 
 import { ADMIN_CLS, BentoCard, ConfirmButton, NoticeBanner } from "./ui";
 
@@ -26,6 +26,8 @@ export default function AssetsPanel({ onDataChanged }) {
   const [keyword, setKeyword] = useState("");
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [localizing, setLocalizing] = useState(false);
+  const [localizeFailed, setLocalizeFailed] = useState([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -165,6 +167,32 @@ export default function AssetsPanel({ onDataChanged }) {
     }
   };
 
+  const localizeIcons = async () => {
+    setLocalizing(true);
+    setError("");
+    setNotice("");
+    setLocalizeFailed([]);
+    try {
+      const res = await fetch("/api/admin/localize-icons", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "图标本地化失败");
+      setNotice(
+        `已完成本地化：更新 ${data.updatedRefs || 0} 处引用，新增 ${data.downloadedCount || 0} 个本地图标，跳过 ${data.alreadyLocal || 0} 个已本地图标${
+          data.failed?.length ? `（${data.failed.length} 处失败，已保留原链接）` : ""
+        }`,
+      );
+      if (Array.isArray(data.failed) && data.failed.length > 0) {
+        setLocalizeFailed(data.failed);
+      }
+      onDataChanged?.();
+      await load("icons");
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLocalizing(false);
+    }
+  };
+
   const unusedCount = useMemo(() => items.filter((item) => !item.inUse).length, [items]);
   const usedCount = items.length - unusedCount;
 
@@ -182,7 +210,29 @@ export default function AssetsPanel({ onDataChanged }) {
 
   return (
     <div className="space-y-4">
-      <NoticeBanner error={error} notice={notice} />
+      <NoticeBanner
+        error={error}
+        notice={notice}
+        warning={localizeFailed.length > 0 ? `有 ${localizeFailed.length} 处外链图标下载失败，已保留原始地址` : ""}
+      />
+
+      {localizeFailed.length > 0 && (
+        <BentoCard className="p-4">
+          <details>
+            <summary className="text-[12.5px] font-medium text-amber-800 dark:text-amber-300 cursor-pointer">
+              查看下载失败的图标明细（{localizeFailed.length}）
+            </summary>
+            <ul className={`mt-2.5 text-[11.5px] space-y-1 max-h-48 overflow-y-auto ${ADMIN_CLS.muted}`}>
+              {localizeFailed.map((f, idx) => (
+                // eslint-disable-next-line react/no-array-index-key
+                <li key={`${f.source}-${idx}`} className="truncate" title={f.url}>
+                  <span className="font-medium text-[#1C1917] dark:text-[#F5F5F4]">{f.source}</span>：{f.reason}
+                </li>
+              ))}
+            </ul>
+          </details>
+        </BentoCard>
+      )}
 
       <BentoCard className="p-4 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -212,6 +262,24 @@ export default function AssetsPanel({ onDataChanged }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {category === "icons" &&
+              (localizing ? (
+                <button type="button" disabled className={ADMIN_CLS.btnSecondary}>
+                  <BiCloudDownload className="w-3.5 h-3.5 animate-pulse" /> 本地化中…
+                </button>
+              ) : (
+                <ConfirmButton
+                  label={
+                    <span className="inline-flex items-center gap-1">
+                      <BiCloudDownload className="w-3.5 h-3.5" /> 一键本地化现有图标
+                    </span>
+                  }
+                  hint="下载所有外链图标并写回 YAML？"
+                  confirmText="开始本地化"
+                  className={ADMIN_CLS.btnSecondary}
+                  onConfirm={localizeIcons}
+                />
+              ))}
             <label className={`${ADMIN_CLS.btnAccent} cursor-pointer`}>
               <BiUpload className="w-3.5 h-3.5" />{" "}
               {uploading ? "上传中…" : category === "icons" ? "上传图标" : "上传壁纸"}

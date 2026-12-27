@@ -1,6 +1,7 @@
 /* eslint-disable react/no-array-index-key */
 import classNames from "classnames";
 import BookmarksGroup from "components/bookmarks/group";
+import CardContextMenu from "components/card-context-menu";
 import ErrorBoundary from "components/errorboundry";
 import NavRail from "components/nav-rail";
 import QuickLaunch from "components/quicklaunch";
@@ -545,6 +546,10 @@ function Home({ initialSettings }) {
             allCollapsed={allCollapsed}
             onToggleCollapseAll={toggleCollapseAll}
           />
+        )}
+
+        {settings.enableContextMenu !== false && (
+          <CardContextMenu serviceGroups={services} bookmarkGroups={bookmarks} />
         )}
 
         {servicesAndBookmarksGroups}

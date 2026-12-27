@@ -105,6 +105,7 @@ vi.mock("next-i18next/pages/serverSideTranslations", () => ({
 
 vi.mock("swr", () => ({
   default: useSWR,
+  useSWRConfig: () => ({ mutate: vi.fn() }),
   SWRConfig: ({ children }) => children,
 }));
 

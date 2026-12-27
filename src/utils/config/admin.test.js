@@ -24,6 +24,8 @@ vi.mock("utils/config/config", () => ({
 
 import {
   importBookmarksBatch,
+  moveBookmark,
+  moveService,
   readAllConfigs,
   reorderBookmarks,
   reorderServices,
@@ -326,6 +328,52 @@ describe("utils/config/admin", () => {
         },
       });
       expect(restored.written).toEqual(["settings.yaml", "assets/icons/gh.png"]);
+    });
+
+    it("moves bookmarks and services between groups while preserving raw fields", async () => {
+      fs.readFile.mockResolvedValue(`
+---
+- Dev:
+    - GitHub:
+        - href: https://github.com
+          description: code
+- Ops:
+    - Grafana:
+        - href: https://grafana.com
+`);
+      fs.writeFile.mockResolvedValue();
+      fs.rename.mockResolvedValue();
+
+      const bmModel = await moveBookmark({ oldGroup: "Dev", name: "GitHub", targetGroup: "Ops" });
+      expect(bmModel.find((g) => g.name === "Dev").bookmarks).toHaveLength(0);
+      expect(bmModel.find((g) => g.name === "Ops").bookmarks[1]).toEqual({
+        name: "GitHub",
+        href: "https://github.com",
+        description: "code",
+      });
+
+      fs.readFile.mockResolvedValue(`
+---
+- GroupA:
+    - NAS:
+        href: http://192.168.1.2
+        ping: "{{HOMEPAGE_VAR_NAS_PING}}"
+        widget:
+          type: customapi
+          url: http://192.168.1.2/api
+        options:
+          - cpu
+- GroupB: []
+`);
+      const svcModel = await moveService({ oldGroup: "GroupA", name: "NAS", targetGroup: "GroupB" });
+      expect(svcModel.find((g) => g.name === "GroupA").services).toHaveLength(0);
+      expect(svcModel.find((g) => g.name === "GroupB").services[0]).toEqual({
+        name: "NAS",
+        href: "http://192.168.1.2",
+        ping: "{{HOMEPAGE_VAR_NAS_PING}}",
+        widget: { type: "customapi", url: "http://192.168.1.2/api" },
+        options: ["cpu"],
+      });
     });
   });
 });

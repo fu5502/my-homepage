@@ -1,11 +1,26 @@
 import classNames from "classnames";
 import ResolvedIcon from "components/resolvedicon";
 import { useContext } from "react";
+import { ContextMenuContext } from "utils/contexts/context-menu";
 import { SettingsContext } from "utils/contexts/settings";
 
-export default function Item({ bookmark, iconOnly = false }) {
+export default function Item({ groupName, bookmark, iconOnly = false }) {
   const description = bookmark.description ?? new URL(bookmark.href).hostname;
   const { settings } = useContext(SettingsContext);
+  const { openMenu } = useContext(ContextMenuContext);
+
+  const handleContextMenu = (e) => {
+    if (settings.enableContextMenu === false || e.shiftKey || !groupName) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openMenu({
+      x: e.clientX,
+      y: e.clientY,
+      kind: "bookmark",
+      groupName,
+      item: bookmark,
+    });
+  };
 
   return (
     <li
@@ -13,6 +28,7 @@ export default function Item({ bookmark, iconOnly = false }) {
       id={bookmark.id}
       className={classNames("bookmark", iconOnly && "grid")}
       data-name={bookmark.name}
+      onContextMenu={handleContextMenu}
     >
       <a
         href={bookmark.href}

@@ -19,7 +19,7 @@ function emptyServiceForm(group = "") {
   };
 }
 
-export default function ServicesPanel({ onDataChanged }) {
+export default function ServicesPanel({ onDataChanged, initialEdit = null, onInitialEditConsumed }) {
   const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -41,6 +41,7 @@ export default function ServicesPanel({ onDataChanged }) {
 
   const nameInputRef = useRef(null);
   const initializedExpand = useRef(false);
+  const consumedEditRef = useRef("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -64,6 +65,43 @@ export default function ServicesPanel({ onDataChanged }) {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (!initialEdit || !initialEdit.group || !initialEdit.name || groups.length === 0) return;
+    const token = `${initialEdit.group}::${initialEdit.name}`;
+    if (consumedEditRef.current === token) return;
+    const g = groups.find((x) => x.name === initialEdit.group);
+    const svc = g?.services?.find((s) => s.name === initialEdit.name);
+    if (svc) {
+      consumedEditRef.current = token;
+      setExpanded((prev) => new Set([...prev, g.name]));
+      setEditing({ group: g.name, name: svc.name });
+      setDuplicates([]);
+      setCandidateIcons([]);
+      setForm({
+        group: g.name,
+        name: svc.name,
+        href: svc.href || "",
+        icon: svc.icon || "",
+        description: svc.description || "",
+        server: svc.server || "",
+        container: svc.container || "",
+        ping: svc.ping || "",
+        showStats: Boolean(svc.showStats),
+      });
+      setWidgetText(
+        svc.widget && typeof svc.widget === "object" && Object.keys(svc.widget).length
+          ? yaml.dump(svc.widget, { lineWidth: -1 })
+          : "",
+      );
+      setOptionsText(
+        svc.options && Array.isArray(svc.options) && svc.options.length
+          ? yaml.dump(svc.options, { lineWidth: -1 })
+          : "",
+      );
+      onInitialEditConsumed?.();
+    }
+  }, [initialEdit, groups, onInitialEditConsumed]);
 
   const toggleGroup = (name) =>
     setExpanded((prev) => {

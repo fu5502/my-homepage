@@ -133,6 +133,7 @@ const MANAGED_SETTING_KEYS = new Set([
   "cardRadius",
   "cardOpacity",
   "showNavRail",
+  "enableContextMenu",
   "background",
   "layout",
   "providers",
@@ -143,6 +144,7 @@ export default function SettingsPanel({ onDataChanged }) {
   const [previewTheme, setPreviewTheme] = useState("dark");
   const [fields, setFields] = useState({});
   const [showNavRail, setShowNavRail] = useState(true);
+  const [enableContextMenu, setEnableContextMenu] = useState(true);
   const [cardRadius, setCardRadius] = useState("");
   const [cardOpacity, setCardOpacity] = useState("");
   const [bg, setBg] = useState({ image: "", blur: "", disabled: false, lightOpacity: "", darkOpacity: "" });
@@ -192,6 +194,7 @@ export default function SettingsPanel({ onDataChanged }) {
       });
       setFields(nextFields);
       setShowNavRail(data.showNavRail !== false);
+      setEnableContextMenu(data.enableContextMenu !== false);
       setCardRadius(data.cardRadius ?? "");
       setCardOpacity(data.cardOpacity ?? "");
 
@@ -331,6 +334,9 @@ export default function SettingsPanel({ onDataChanged }) {
 
     if (showNavRail === false) payload.showNavRail = false;
     else delete payload.showNavRail;
+
+    if (enableContextMenu === false) payload.enableContextMenu = false;
+    else delete payload.enableContextMenu;
 
     if (String(cardRadius ?? "").trim() !== "") {
       const r = Number(cardRadius);
@@ -775,6 +781,15 @@ export default function SettingsPanel({ onDataChanged }) {
                   className="rounded text-[#A85000] focus:ring-[#A85000]"
                 />
                 宽屏显示左侧分组目录轨（showNavRail）
+              </label>
+              <label className="flex items-center gap-2 text-[13px] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={enableContextMenu}
+                  onChange={(e) => setEnableContextMenu(e.target.checked)}
+                  className="rounded text-[#A85000] focus:ring-[#A85000]"
+                />
+                启用前台卡片右键菜单（Shift+右键用原生）
               </label>
               {SETTING_BOOLS.filter((f) => layoutBoolKeys.has(f.key)).map((f) => (
                 <label key={f.key} className="flex items-center gap-2 text-[13px] cursor-pointer">

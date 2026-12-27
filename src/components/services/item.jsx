@@ -1,6 +1,7 @@
 import classNames from "classnames";
 import ResolvedIcon from "components/resolvedicon";
 import { useContext, useState } from "react";
+import { ContextMenuContext } from "utils/contexts/context-menu";
 import { SettingsContext } from "utils/contexts/settings";
 import Docker from "widgets/docker/component";
 import Kubernetes from "widgets/kubernetes/component";
@@ -16,10 +17,24 @@ import Widget from "./widget";
 export default function Item({ service, groupName, useEqualHeights }) {
   const hasLink = service.href && service.href !== "#";
   const { settings } = useContext(SettingsContext);
+  const { openMenu } = useContext(ContextMenuContext);
   const showStats = service.showStats === false ? false : settings.showStats;
   const statusStyle = service.statusStyle !== undefined ? service.statusStyle : settings.statusStyle;
   const [statsOpen, setStatsOpen] = useState(service.showStats);
   const [statsClosing, setStatsClosing] = useState(false);
+
+  const handleContextMenu = (e) => {
+    if (settings.enableContextMenu === false || e.shiftKey || !groupName) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openMenu({
+      x: e.clientX,
+      y: e.clientY,
+      kind: "service",
+      groupName,
+      item: service,
+    });
+  };
 
   // set stats to closed after 300ms
   const closeStats = () => {
@@ -33,7 +48,13 @@ export default function Item({ service, groupName, useEqualHeights }) {
   };
 
   return (
-    <li key={service.name} id={service.id} className="service" data-name={service.name || ""}>
+    <li
+      key={service.name}
+      id={service.id}
+      className="service"
+      data-name={service.name || ""}
+      onContextMenu={handleContextMenu}
+    >
       <div
         className={classNames(
           settings.cardBlur !== undefined && `backdrop-blur${settings.cardBlur.length ? "-" : ""}${settings.cardBlur}`,

@@ -94,7 +94,12 @@ export default function BookmarksGroup({
             >
               <Disclosure.Panel className="transition-all overflow-hidden duration-300 ease-out" ref={panel} static>
                 <ErrorBoundary>
-                  <List bookmarks={bookmarks.bookmarks} layout={layout} bookmarksStyle={bookmarksStyle} />
+                  <List
+                    groupName={bookmarks.name}
+                    bookmarks={bookmarks.bookmarks}
+                    layout={layout}
+                    bookmarksStyle={bookmarksStyle}
+                  />
                 </ErrorBoundary>
               </Disclosure.Panel>
             </Transition>

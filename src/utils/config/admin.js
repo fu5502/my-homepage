@@ -161,6 +161,37 @@ export async function deleteGroup(name) {
   return cleaned;
 }
 
+// Move a bookmark directly between groups without dropping any raw fields.
+export async function moveBookmark({ oldGroup, name, targetGroup }) {
+  if (!oldGroup || !name || !targetGroup) {
+    throw new Error("oldGroup, name and targetGroup are required");
+  }
+  if (oldGroup === targetGroup) {
+    return readBookmarksModel();
+  }
+  const model = await readBookmarksModel();
+  const source = model.find((x) => x.name === oldGroup);
+  if (!source) throw new Error(`Group "${oldGroup}" not found`);
+  const idx = source.bookmarks.findIndex((b) => b.name === name);
+  if (idx === -1) throw new Error(`Bookmark "${name}" not found in group "${oldGroup}"`);
+
+  const [entry] = source.bookmarks.splice(idx, 1);
+  let target = model.find((x) => x.name === targetGroup);
+  if (!target) {
+    target = { name: targetGroup, bookmarks: [] };
+    model.push(target);
+  }
+  const existingNames = new Set(target.bookmarks.map((b) => b.name));
+  if (existingNames.has(entry.name)) {
+    let seq = 2;
+    while (existingNames.has(`${entry.name} (${seq})`)) seq += 1;
+    entry.name = `${entry.name} (${seq})`;
+  }
+  target.bookmarks.push(entry);
+  await writeBookmarksModel(model);
+  return model;
+}
+
 // Reorder the bookmarks inside one group. `order` is the full list of bookmark
 // names in their new order; any bookmark omitted from `order` is appended at
 // the end so a partial payload never drops data.
@@ -451,6 +482,37 @@ export async function deleteServiceGroup(name) {
 // Reorder the services inside one group. `order` is the full list of service
 // names in their new order; any service omitted from `order` is appended at
 // the end so a partial payload never drops data.
+// Move a service directly between groups, preserving raw widget/options/ping/env tokens.
+export async function moveService({ oldGroup, name, targetGroup }) {
+  if (!oldGroup || !name || !targetGroup) {
+    throw new Error("oldGroup, name and targetGroup are required");
+  }
+  if (oldGroup === targetGroup) {
+    return readServicesModel();
+  }
+  const model = await readServicesModel();
+  const source = model.find((x) => x.name === oldGroup);
+  if (!source) throw new Error(`Group "${oldGroup}" not found`);
+  const idx = source.services.findIndex((s) => s.name === name);
+  if (idx === -1) throw new Error(`Service "${name}" not found in group "${oldGroup}"`);
+
+  const [entry] = source.services.splice(idx, 1);
+  let target = model.find((x) => x.name === targetGroup);
+  if (!target) {
+    target = { name: targetGroup, services: [] };
+    model.push(target);
+  }
+  const existingNames = new Set(target.services.map((s) => s.name));
+  if (existingNames.has(entry.name)) {
+    let seq = 2;
+    while (existingNames.has(`${entry.name} (${seq})`)) seq += 1;
+    entry.name = `${entry.name} (${seq})`;
+  }
+  target.services.push(entry);
+  await writeServicesModel(model);
+  return model;
+}
+
 export async function reorderServices({ group, order }) {
   if (!group || !Array.isArray(order)) {
     throw new Error("group and order[] are required");
@@ -568,6 +630,7 @@ const SETTINGS_KEY_ORDER = [
   "cardRadius",
   "cardOpacity",
   "showNavRail",
+  "enableContextMenu",
   "base",
   "providers",
   "background",

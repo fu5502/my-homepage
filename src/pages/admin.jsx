@@ -11,6 +11,7 @@ import { signOut } from "next-auth/react";
 import dynamic from "next/dynamic";
 import Head from "next/head";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import { useContext, useEffect, useState } from "react";
 import { BiBook, BiHomeAlt, BiLogOut, BiMoon, BiSun } from "react-icons/bi";
 import { ThemeContext } from "utils/contexts/theme";
@@ -29,12 +30,27 @@ const NAV_TABS = [
 ];
 
 export default function Admin() {
+  const router = useRouter();
   const { theme, setTheme } = useContext(ThemeContext);
   const [tab, setTab] = useState("bookmarks");
+  const [initialEdit, setInitialEdit] = useState(null);
   const [statsRefreshKey, setStatsRefreshKey] = useState(0);
 
   const isDark = theme === "dark";
   const bumpStats = () => setStatsRefreshKey((k) => k + 1);
+
+  useEffect(() => {
+    if (!router.isReady) return;
+    const qTab = typeof router.query.tab === "string" ? router.query.tab : "";
+    const qGroup = typeof router.query.editGroup === "string" ? router.query.editGroup : "";
+    const qName = typeof router.query.editName === "string" ? router.query.editName : "";
+    if (qTab && NAV_TABS.some(([k]) => k === qTab)) {
+      setTab(qTab);
+    }
+    if (qGroup && qName && (qTab === "bookmarks" || qTab === "services")) {
+      setInitialEdit({ tab: qTab, group: qGroup, name: qName });
+    }
+  }, [router.isReady, router.query.tab, router.query.editGroup, router.query.editName]);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -134,8 +150,20 @@ export default function Admin() {
 
         {/* Main Workspace */}
         <main className="flex-1 min-w-0">
-          {tab === "bookmarks" && <BookmarksPanel onDataChanged={bumpStats} />}
-          {tab === "services" && <ServicesPanel onDataChanged={bumpStats} />}
+          {tab === "bookmarks" && (
+            <BookmarksPanel
+              onDataChanged={bumpStats}
+              initialEdit={initialEdit?.tab === "bookmarks" ? initialEdit : null}
+              onInitialEditConsumed={() => setInitialEdit(null)}
+            />
+          )}
+          {tab === "services" && (
+            <ServicesPanel
+              onDataChanged={bumpStats}
+              initialEdit={initialEdit?.tab === "services" ? initialEdit : null}
+              onInitialEditConsumed={() => setInitialEdit(null)}
+            />
+          )}
           {tab === "assets" && <AssetsPanel onDataChanged={bumpStats} />}
           {tab === "site" && <SitePanel />}
           {tab === "settings" && <SettingsPanel onDataChanged={bumpStats} />}
