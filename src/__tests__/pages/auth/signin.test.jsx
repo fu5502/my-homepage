@@ -33,7 +33,7 @@ describe("pages/auth/signin", () => {
       />,
     );
 
-    expect(screen.getByText("Authentication not configured")).toBeInTheDocument();
+    expect(screen.getByText("未配置登录鉴权")).toBeInTheDocument();
 
     await waitFor(() => {
       expect(document.documentElement.classList.contains("dark")).toBe(true);
@@ -56,8 +56,35 @@ describe("pages/auth/signin", () => {
       />,
     );
 
-    expect(screen.getByText("Sign in")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /login via oidc/i })).toBeInTheDocument();
+    expect(screen.getByText("需要登录验证")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /使用 OIDC 登录/i })).toBeInTheDocument();
+  });
+
+  it("rewrites local wallpaper to public endpoint and applies inline backdropFilter", () => {
+    render(
+      <SignInPage
+        providers={{
+          credentials: { id: "credentials", name: "Password", type: "credentials" },
+        }}
+        settings={{
+          theme: "dark",
+          color: "slate",
+          title: "My NAS",
+          cardRadius: 18,
+          background: {
+            image: "/api/assets/wallpapers/hero.jpg",
+            blur: 12,
+            lightOpacity: 90,
+            darkOpacity: 40,
+          },
+        }}
+      />,
+    );
+
+    const bgEl = document.querySelector("#background");
+    expect(bgEl?.style.backgroundImage).toContain("/api/public/wallpaper?v=hero.jpg");
+    expect(bgEl?.style.backgroundImage).toContain("0.6");
+    expect(document.querySelector("main")?.style.backdropFilter).toBe("blur(12px)");
   });
 
   it("getServerSideProps returns providers and only public sign-in settings", async () => {

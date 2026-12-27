@@ -8,10 +8,20 @@ function backupFilename(ts) {
   )}${p(d.getMinutes())}${p(d.getSeconds())}.json`;
 }
 
+export const config = {
+  api: {
+    bodyParser: {
+      sizeLimit: "25mb",
+    },
+  },
+};
+
 export default async function handler(req, res) {
   try {
     if (req.method === "GET") {
-      const bundle = await readAllConfigs();
+      const rawInclude = req.query?.includeAssets;
+      const includeAssets = rawInclude !== "0" && rawInclude !== "false";
+      const bundle = await readAllConfigs({ includeAssets });
       const body = JSON.stringify(bundle, null, 2);
       res.setHeader("Content-Type", "application/json; charset=utf-8");
       res.setHeader("Content-Disposition", `attachment; filename="${backupFilename(Date.now())}"`);

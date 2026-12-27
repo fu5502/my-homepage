@@ -1,3 +1,7 @@
+import AssetsPanel from "components/admin/assets-panel";
+import { BookmarkImportModal, BookmarkletModal } from "components/admin/bookmark-import-modal";
+import IconPicker, { resolveIconPreviewSrc } from "components/admin/icon-picker";
+import StepperSlider from "components/admin/stepper-slider";
 import yaml from "js-yaml";
 import { signOut } from "next-auth/react";
 import dynamic from "next/dynamic";
@@ -8,6 +12,7 @@ import {
   BiArchive,
   BiArrowBack,
   BiBook,
+  BiBookmarkPlus,
   BiCheckCircle,
   BiChevronDown,
   BiChevronRight,
@@ -16,17 +21,23 @@ import {
   BiDownload,
   BiErrorCircle,
   BiGlobe,
+  BiImage,
+  BiImages,
   BiLinkExternal,
   BiLogOut,
+  BiMoon,
   BiMoveVertical,
   BiPencil,
   BiPlus,
   BiRefresh,
+  BiSearch,
   BiServer,
   BiSlider,
+  BiSun,
   BiTrash,
   BiUpload,
 } from "react-icons/bi";
+import { getAppearanceProps, resolveBackgroundState } from "utils/styles/appearance";
 
 // 仓库地址固定显示在页脚（首页 + 后台），与首页保持一致
 const GITHUB_REPO_URL = "https://github.com/fu5502/my-homepage";
@@ -190,6 +201,12 @@ function BookmarksPanel() {
     description: "",
   });
   const [editing, setEditing] = useState(null);
+  const [fetchingMeta, setFetchingMeta] = useState(false);
+  const [duplicates, setDuplicates] = useState([]);
+  const [candidateIcons, setCandidateIcons] = useState([]);
+  const [iconPickerOpen, setIconPickerOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [bookmarkletOpen, setBookmarkletOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -219,6 +236,45 @@ function BookmarksPanel() {
       description: "",
     });
     setEditing(null);
+    setDuplicates([]);
+    setCandidateIcons([]);
+  };
+
+  const fetchMeta = async () => {
+    const trimmed = String(form.href || "").trim();
+    if (!trimmed) {
+      setError("请先输入链接 URL");
+      return;
+    }
+    setFetchingMeta(true);
+    setError("");
+    setNotice("");
+    try {
+      const res = await fetch("/api/admin/fetch-meta", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: trimmed }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "抓取失败");
+      setDuplicates(data.duplicates || []);
+      setCandidateIcons(data.icons || []);
+      setForm((prev) => ({
+        ...prev,
+        name: prev.name || data.title || "",
+        description: prev.description || data.description || "",
+        abbr: prev.abbr || data.abbr || "",
+      }));
+      if (data.fetchError) {
+        setNotice(`已完成重复检测；抓取提示：${data.fetchError}`);
+      } else {
+        setNotice(`已抓取网站信息，发现 ${data.icons?.length || 0} 个候选图标（可在「选择图标」中查看）`);
+      }
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setFetchingMeta(false);
+    }
   };
 
   const submitLink = async (e) => {
@@ -304,10 +360,28 @@ function BookmarksPanel() {
 
   return (
     <div className="space-y-6">
-      <p className="text-sm opacity-60">
-        管理首页的快捷链接，按分类分组。点击分类标题展开 /
-        收起；展开后拖动链接左侧手柄即可调整顺序，下方可新增或编辑链接。
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm opacity-60">
+          管理首页的快捷链接，按分类分组。点击分类标题展开 /
+          收起；展开后拖动链接左侧手柄即可调整顺序，下方可新增或编辑链接。
+        </p>
+        <div className="flex flex-wrap gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setImportOpen(true)}
+            className="px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-xs font-medium hover:bg-gray-50 dark:hover:bg-gray-700 inline-flex items-center gap-1"
+          >
+            <BiUpload /> 导入浏览器书签
+          </button>
+          <button
+            type="button"
+            onClick={() => setBookmarkletOpen(true)}
+            className="px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-xs font-medium hover:bg-gray-50 dark:hover:bg-gray-700 inline-flex items-center gap-1"
+          >
+            <BiBookmarkPlus /> 书签栏快捷收藏
+          </button>
+        </div>
+      </div>
       {error && (
         <div className="flex items-center gap-2 rounded-lg bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 px-3 py-2 text-sm">
           <BiErrorCircle className="shrink-0" />
@@ -318,6 +392,12 @@ function BookmarksPanel() {
         <div className="flex items-center gap-2 rounded-lg bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 px-3 py-2 text-sm">
           <BiCheckCircle className="shrink-0" />
           <span>{notice}</span>
+        </div>
+      )}
+      {duplicates.length > 0 && (
+        <div className="rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/30 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
+          重复链接提醒：
+          {duplicates.map((d) => `${d.kind === "service" ? "服务" : "书签"}「${d.group} / ${d.name}」`).join("、")}
         </div>
       )}
       <div className="p-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow">
@@ -337,21 +417,80 @@ function BookmarksPanel() {
               placeholder="选择或输入新分类，如 开发工具"
             />
           </div>
-          {LINK_FIELDS.map((f) => (
-            <div key={f.key}>
-              <label className="block text-xs mb-1">
-                {f.label}
-                {f.required && <span className="text-red-500">*</span>}
-              </label>
-              <input
-                className="w-full rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                value={form[f.key]}
-                placeholder={f.placeholder}
-                onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-                required={f.key === "name" || f.key === "href"}
-              />
-            </div>
-          ))}
+          {LINK_FIELDS.map((f) => {
+            if (f.key === "href") {
+              return (
+                <div key={f.key}>
+                  <label className="block text-xs mb-1">
+                    {f.label}
+                    {f.required && <span className="text-red-500">*</span>}
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      className="flex-1 min-w-0 rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700"
+                      value={form[f.key]}
+                      placeholder={f.placeholder}
+                      onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                      required
+                    />
+                    <button
+                      type="button"
+                      disabled={fetchingMeta}
+                      onClick={fetchMeta}
+                      className="px-3 py-1.5 rounded border border-gray-300 dark:border-gray-600 text-xs hover:bg-gray-50 dark:hover:bg-gray-700 inline-flex items-center gap-1 shrink-0 disabled:opacity-50"
+                      title="抓取标题、描述、缩写与候选图标，并检查重复链接"
+                    >
+                      <BiSearch /> {fetchingMeta ? "抓取中…" : "智能抓取"}
+                    </button>
+                  </div>
+                </div>
+              );
+            }
+            if (f.key === "icon") {
+              const previewSrc = resolveIconPreviewSrc(form.icon);
+              return (
+                <div key={f.key}>
+                  <label className="block text-xs mb-1">{f.label}</label>
+                  <div className="flex items-center gap-2">
+                    {previewSrc && (
+                      <div className="w-9 h-9 rounded border border-gray-200 dark:border-gray-600 bg-gray-100 dark:bg-gray-900 flex items-center justify-center shrink-0 overflow-hidden">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={previewSrc} alt="preview" className="w-6 h-6 object-contain" />
+                      </div>
+                    )}
+                    <input
+                      className="flex-1 min-w-0 rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700"
+                      value={form[f.key]}
+                      placeholder="/api/assets/icons/... 或 github.png"
+                      onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setIconPickerOpen(true)}
+                      className="px-3 py-2 rounded border border-gray-300 dark:border-gray-600 text-xs hover:bg-gray-50 dark:hover:bg-gray-700 inline-flex items-center gap-1 shrink-0"
+                    >
+                      <BiImage /> 选择图标
+                    </button>
+                  </div>
+                </div>
+              );
+            }
+            return (
+              <div key={f.key}>
+                <label className="block text-xs mb-1">
+                  {f.label}
+                  {f.required && <span className="text-red-500">*</span>}
+                </label>
+                <input
+                  className="w-full rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700"
+                  value={form[f.key]}
+                  placeholder={f.placeholder}
+                  onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                  required={f.key === "name"}
+                />
+              </div>
+            );
+          })}
           <div className="sm:col-span-2 flex gap-2">
             <button type="submit" className="px-4 py-2 rounded bg-theme-500 text-white hover:bg-theme-600">
               {editing ? "保存修改" : "添加链接"}
@@ -460,6 +599,23 @@ function BookmarksPanel() {
       <p className="mt-2 text-xs opacity-50 flex items-center gap-1">
         <BiPlus /> 改动会实时写回 config/bookmarks.yaml，返回首页即可看到更新。
       </p>
+
+      <IconPicker
+        isOpen={iconPickerOpen}
+        onClose={() => setIconPickerOpen(false)}
+        onSelect={(val) => setForm((prev) => ({ ...prev, icon: val }))}
+        candidateIcons={candidateIcons}
+        initialQuery={form.name}
+      />
+      <BookmarkImportModal
+        isOpen={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImported={(nextGroups, msg) => {
+          setGroups(nextGroups);
+          setNotice(msg);
+        }}
+      />
+      <BookmarkletModal isOpen={bookmarkletOpen} onClose={() => setBookmarkletOpen(false)} />
     </div>
   );
 }
@@ -565,6 +721,10 @@ function ServicesPanel() {
   const [editing, setEditing] = useState(null);
   const [widgetText, setWidgetText] = useState("");
   const [optionsText, setOptionsText] = useState("");
+  const [fetchingMeta, setFetchingMeta] = useState(false);
+  const [duplicates, setDuplicates] = useState([]);
+  const [candidateIcons, setCandidateIcons] = useState([]);
+  const [iconPickerOpen, setIconPickerOpen] = useState(false);
 
   function emptyServiceForm() {
     return {
@@ -603,6 +763,44 @@ function ServicesPanel() {
     setEditing(null);
     setWidgetText("");
     setOptionsText("");
+    setDuplicates([]);
+    setCandidateIcons([]);
+  };
+
+  const fetchMeta = async () => {
+    const trimmed = String(form.href || "").trim();
+    if (!trimmed) {
+      setError("请先输入跳转 URL");
+      return;
+    }
+    setFetchingMeta(true);
+    setError("");
+    setNotice("");
+    try {
+      const res = await fetch("/api/admin/fetch-meta", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: trimmed }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "抓取失败");
+      setDuplicates(data.duplicates || []);
+      setCandidateIcons(data.icons || []);
+      setForm((prev) => ({
+        ...prev,
+        name: prev.name || data.title || "",
+        description: prev.description || data.description || "",
+      }));
+      if (data.fetchError) {
+        setNotice(`已完成重复检测；抓取提示：${data.fetchError}`);
+      } else {
+        setNotice(`已抓取网站信息，发现 ${data.icons?.length || 0} 个候选图标（可在「选择图标」中查看）`);
+      }
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setFetchingMeta(false);
+    }
   };
 
   const parseYamlBlock = (text, label) => {
@@ -732,6 +930,12 @@ function ServicesPanel() {
           <span>{notice}</span>
         </div>
       )}
+      {duplicates.length > 0 && (
+        <div className="rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/30 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
+          重复链接提醒：
+          {duplicates.map((d) => `${d.kind === "service" ? "服务" : "书签"}「${d.group} / ${d.name}」`).join("、")}
+        </div>
+      )}
       <div className="p-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow">
         <h2 className="font-semibold mb-3">{editing ? `编辑服务：${editing.group} / ${editing.name}` : "添加服务"}</h2>
         <form onSubmit={submitService} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -747,21 +951,80 @@ function ServicesPanel() {
               placeholder="选择或输入新分组，如 服务器监控"
             />
           </div>
-          {SERVICE_FIELDS.map((f) => (
-            <div key={f.key}>
-              <label className="block text-xs mb-1">
-                {f.label}
-                {f.required && <span className="text-red-500">*</span>}
-              </label>
-              <input
-                className="w-full rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                value={form[f.key]}
-                placeholder={f.placeholder}
-                onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-                required={f.key === "name" || f.key === "href"}
-              />
-            </div>
-          ))}
+          {SERVICE_FIELDS.map((f) => {
+            if (f.key === "href") {
+              return (
+                <div key={f.key}>
+                  <label className="block text-xs mb-1">
+                    {f.label}
+                    {f.required && <span className="text-red-500">*</span>}
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      className="flex-1 min-w-0 rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700"
+                      value={form[f.key]}
+                      placeholder={f.placeholder}
+                      onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                      required
+                    />
+                    <button
+                      type="button"
+                      disabled={fetchingMeta}
+                      onClick={fetchMeta}
+                      className="px-3 py-1.5 rounded border border-gray-300 dark:border-gray-600 text-xs hover:bg-gray-50 dark:hover:bg-gray-700 inline-flex items-center gap-1 shrink-0 disabled:opacity-50"
+                      title="抓取标题、描述与候选图标，并检查重复链接"
+                    >
+                      <BiSearch /> {fetchingMeta ? "抓取中…" : "智能抓取"}
+                    </button>
+                  </div>
+                </div>
+              );
+            }
+            if (f.key === "icon") {
+              const previewSrc = resolveIconPreviewSrc(form.icon);
+              return (
+                <div key={f.key}>
+                  <label className="block text-xs mb-1">{f.label}</label>
+                  <div className="flex items-center gap-2">
+                    {previewSrc && (
+                      <div className="w-9 h-9 rounded border border-gray-200 dark:border-gray-600 bg-gray-100 dark:bg-gray-900 flex items-center justify-center shrink-0 overflow-hidden">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={previewSrc} alt="preview" className="w-6 h-6 object-contain" />
+                      </div>
+                    )}
+                    <input
+                      className="flex-1 min-w-0 rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700"
+                      value={form[f.key]}
+                      placeholder="/api/assets/icons/... 或 docker.png"
+                      onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setIconPickerOpen(true)}
+                      className="px-3 py-2 rounded border border-gray-300 dark:border-gray-600 text-xs hover:bg-gray-50 dark:hover:bg-gray-700 inline-flex items-center gap-1 shrink-0"
+                    >
+                      <BiImage /> 选择图标
+                    </button>
+                  </div>
+                </div>
+              );
+            }
+            return (
+              <div key={f.key}>
+                <label className="block text-xs mb-1">
+                  {f.label}
+                  {f.required && <span className="text-red-500">*</span>}
+                </label>
+                <input
+                  className="w-full rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700"
+                  value={form[f.key]}
+                  placeholder={f.placeholder}
+                  onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
+                  required={f.key === "name"}
+                />
+              </div>
+            );
+          })}
           <label className="flex items-center gap-2 col-span-1 sm:col-span-2 text-sm">
             <input
               type="checkbox"
@@ -910,6 +1173,14 @@ function ServicesPanel() {
       <p className="mt-2 text-xs opacity-50 flex items-center gap-1">
         <BiPlus /> 改动会实时写回 config/services.yaml，返回首页即可看到更新。
       </p>
+
+      <IconPicker
+        isOpen={iconPickerOpen}
+        onClose={() => setIconPickerOpen(false)}
+        onSelect={(val) => setForm((prev) => ({ ...prev, icon: val }))}
+        candidateIcons={candidateIcons}
+        initialQuery={form.name}
+      />
     </div>
   );
 }
@@ -1209,38 +1480,6 @@ const BG_NUMBERS = [
   },
 ];
 
-// 与首页 buildBackdropFilter 同义，用于后台实时预览框（输入为本地 bg 状态，空字符串表示未设置）。
-const PREVIEW_BLUR_PX = {
-  none: 0,
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
-  "2xl": 40,
-  "3xl": 64,
-};
-function buildBgPreviewFilter(bg) {
-  const parts = [];
-  const toNum = (v) => (v === "" || v === undefined ? undefined : Number(v));
-  const blurRaw = bg.blur;
-  if (blurRaw !== "" && blurRaw !== undefined && blurRaw !== null) {
-    const px = typeof blurRaw === "number" ? blurRaw : (PREVIEW_BLUR_PX[blurRaw] ?? Number(blurRaw));
-    if (Number.isFinite(px) && px > 0) parts.push(`blur(${px}px)`);
-  }
-  const sat = toNum(bg.saturate);
-  if (sat !== undefined) parts.push(`saturate(${sat}%)`);
-  const bri = toNum(bg.brightness);
-  if (bri !== undefined) parts.push(`brightness(${bri}%)`);
-  const con = toNum(bg.contrast);
-  if (con !== undefined) parts.push(`contrast(${con}%)`);
-  const gra = toNum(bg.grayscale);
-  if (gra !== undefined) parts.push(`grayscale(${gra}%)`);
-  const hue = toNum(bg.hueRotate);
-  if (hue !== undefined) parts.push(`hue-rotate(${hue}deg)`);
-  return parts.join(" ");
-}
-
 const LAYOUT_KNOWN_KEYS = ["icon", "style", "columns", "header", "iconsOnly", "initiallyCollapsed"];
 
 const MANAGED_SETTING_KEYS = new Set([
@@ -1248,6 +1487,9 @@ const MANAGED_SETTING_KEYS = new Set([
   ...SETTING_SELECTS.map((f) => f.key),
   ...SETTING_BOOLS.map((f) => f.key),
   ...SETTING_NUMBERS.map((f) => f.key),
+  "cardRadius",
+  "cardOpacity",
+  "showNavRail",
   "background",
   "layout",
   "providers",
@@ -1256,10 +1498,26 @@ const MANAGED_SETTING_KEYS = new Set([
 const inputCls = "w-full rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700";
 
 function SettingsPanel() {
+  const [subTab, setSubTab] = useState("visual");
+  const [previewTheme, setPreviewTheme] = useState("dark");
   const [fields, setFields] = useState({});
-  const [bg, setBg] = useState({ image: "", blur: "" });
+  const [showNavRail, setShowNavRail] = useState(true);
+  const [cardRadius, setCardRadius] = useState("");
+  const [cardOpacity, setCardOpacity] = useState("");
+  const [bg, setBg] = useState({
+    image: "",
+    blur: "",
+    disabled: false,
+    lightOpacity: "",
+    darkOpacity: "",
+  });
   const [bgExtra, setBgExtra] = useState({});
   const [layoutRows, setLayoutRows] = useState([]);
+  const [dragRowIdx, setDragRowIdx] = useState(null);
+  const [wallpapers, setWallpapers] = useState([]);
+  const [showWpDrawer, setShowWpDrawer] = useState(false);
+  const [uploadingWp, setUploadingWp] = useState(false);
+  const [iconPickerTarget, setIconPickerTarget] = useState(null);
   const [providersText, setProvidersText] = useState("");
   const [advancedText, setAdvancedText] = useState("");
 
@@ -1267,6 +1525,18 @@ function SettingsPanel() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  const loadWallpapers = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/assets?category=wallpapers");
+      if (res.ok) {
+        const data = await res.json();
+        setWallpapers(data.items || []);
+      }
+    } catch (e) {
+      // ignore
+    }
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -1286,15 +1556,31 @@ function SettingsPanel() {
         nextFields[f.key] = data[f.key] ?? "";
       });
       setFields(nextFields);
+      setShowNavRail(data.showNavRail !== false);
+      setCardRadius(data.cardRadius ?? "");
+      setCardOpacity(data.cardOpacity ?? "");
 
       // background 也允许写成一个纯字符串（老写法），统一成对象处理
       const bgSrc = typeof data.background === "string" ? { image: data.background } : data.background || {};
-      const nextBg = { image: bgSrc.image ?? "", blur: bgSrc.blur ?? "" };
+      const nextBg = {
+        image: bgSrc.image ?? "",
+        blur: bgSrc.blur ?? "",
+        disabled: Boolean(bgSrc.disabled),
+        lightOpacity: bgSrc.lightOpacity ?? "",
+        darkOpacity: bgSrc.darkOpacity ?? "",
+      };
       BG_NUMBERS.forEach((f) => {
         nextBg[f.key] = bgSrc[f.key] ?? "";
       });
       setBg(nextBg);
-      const knownBg = new Set(["image", "blur", ...BG_NUMBERS.map((f) => f.key)]);
+      const knownBg = new Set([
+        "image",
+        "blur",
+        "disabled",
+        "lightOpacity",
+        "darkOpacity",
+        ...BG_NUMBERS.map((f) => f.key),
+      ]);
       setBgExtra(Object.fromEntries(Object.entries(bgSrc).filter(([k]) => !knownBg.has(k))));
 
       const layout = data.layout && typeof data.layout === "object" && !Array.isArray(data.layout) ? data.layout : {};
@@ -1336,9 +1622,16 @@ function SettingsPanel() {
   const setField = (key, value) => setFields((prev) => ({ ...prev, [key]: value }));
   const setBgField = (key, value) => setBg((prev) => ({ ...prev, [key]: value }));
 
-  // 实时预览：根据当前 bg 状态计算滤镜与遮罩透明度（拖动即更新，无需保存）
-  const bgPreviewFilter = buildBgPreviewFilter(bg);
-  const bgPreviewTint = bg.opacity !== "" && bg.opacity !== undefined ? 1 - Number(bg.opacity) / 100 : 0;
+  const previewBgState = resolveBackgroundState(
+    {
+      background: {
+        ...bg,
+        disabled: Boolean(bg.disabled),
+      },
+    },
+    previewTheme,
+  );
+  const previewAppearance = getAppearanceProps({ cardRadius, cardOpacity });
 
   const updateRow = (idx, patch) =>
     setLayoutRows((prev) => prev.map((row, i) => (i === idx ? { ...row, ...patch } : row)));
@@ -1351,6 +1644,43 @@ function SettingsPanel() {
       [next[idx], next[target]] = [next[target], next[idx]];
       return next;
     });
+
+  const handleUploadWallpaper = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingWp(true);
+    setError("");
+    try {
+      const dataBase64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(new Error("读取壁纸文件失败"));
+        reader.readAsDataURL(file);
+      });
+      const res = await fetch("/api/admin/assets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "upload",
+          category: "wallpapers",
+          filename: file.name,
+          mimeType: file.type,
+          dataBase64,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "上传壁纸失败");
+      setBgField("image", data.url);
+      setBgField("disabled", false);
+      setNotice(`壁纸已上传并填入：${data.filename}（点击保存设置后生效）`);
+      await loadWallpapers();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploadingWp(false);
+      e.target.value = "";
+    }
+  };
 
   const buildPayload = () => {
     const advanced = advancedText.trim() ? yaml.load(advancedText) : {};
@@ -1379,9 +1709,36 @@ function SettingsPanel() {
       payload[f.key] = n;
     });
 
+    if (showNavRail === false) payload.showNavRail = false;
+    else delete payload.showNavRail;
+
+    if (String(cardRadius ?? "").trim() !== "") {
+      const r = Number(cardRadius);
+      if (Number.isNaN(r)) throw new Error("卡片圆角必须是数字");
+      payload.cardRadius = r;
+    } else {
+      delete payload.cardRadius;
+    }
+
+    if (String(cardOpacity ?? "").trim() !== "") {
+      const o = Number(cardOpacity);
+      if (Number.isNaN(o)) throw new Error("卡片背景透明度必须是数字");
+      payload.cardOpacity = o;
+    } else {
+      delete payload.cardOpacity;
+    }
+
     const background = { ...bgExtra };
     if (String(bg.image ?? "").trim()) background.image = String(bg.image).trim();
     if (String(bg.blur ?? "").trim()) background.blur = String(bg.blur).trim();
+    if (bg.disabled) background.disabled = true;
+    ["lightOpacity", "darkOpacity"].forEach((key) => {
+      const v = String(bg[key] ?? "").trim();
+      if (v === "") return;
+      const n = Number(v);
+      if (Number.isNaN(n)) throw new Error(`背景「${key}」必须是数字`);
+      background[key] = n;
+    });
     BG_NUMBERS.forEach((f) => {
       const v = String(bg[f.key] ?? "").trim();
       if (v === "") return;
@@ -1459,342 +1816,614 @@ function SettingsPanel() {
   if (loading) return <p className="text-sm opacity-60">加载中…</p>;
 
   const card = "p-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow";
+  const visualSelectKeys = new Set(["theme", "color", "headerStyle", "cardBlur"]);
+  const basicSelectKeys = new Set(["language", "target", "iconStyle", "statusStyle"]);
+  const layoutBoolKeys = new Set(["disableCollapse", "fiveColumns", "fullWidth", "useEqualHeights"]);
+  const basicBoolKeys = new Set(["hideVersion", "disableUpdateCheck", "hideErrors", "showStats"]);
+
+  const previewOverlayColor = previewTheme === "light" ? "248,250,252" : "17,24,39";
+  const sampleCardStyle = {
+    borderRadius: previewAppearance.style["--card-radius"] || "8px",
+    backgroundColor:
+      previewAppearance.style["--card-bg-opacity"] !== undefined
+        ? `rgba(${previewTheme === "light" ? "255,255,255" : "15,23,42"}, ${Number(cardOpacity) / 100})`
+        : previewTheme === "light"
+          ? "rgba(255,255,255,0.45)"
+          : "rgba(255,255,255,0.08)",
+  };
+
+  const renderSelectField = (f) => {
+    const current = fields[f.key] ?? "";
+    const known = f.options.some(([v]) => v === current);
+    return (
+      <div key={f.key}>
+        <label className="block text-xs mb-1">{f.label}</label>
+        <select className={inputCls} value={current} onChange={(e) => setField(f.key, e.target.value)}>
+          <option value="">{f.empty}</option>
+          {current !== "" && !known && <option value={current}>{current}（当前值）</option>}
+          {f.options.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </div>
+    );
+  };
 
   return (
     <form onSubmit={save} className="space-y-6">
-      <p className="text-sm opacity-60">
-        管理首页的全局外观：标题、语言、主题、背景、布局与分组顺序等。保存会写回 config/settings.yaml（原文件 YAML
-        注释会丢失，配置本身不受影响）。
-      </p>
-      <div className={card}>
-        <h2 className="font-semibold mb-3">基础设置</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {SETTING_TEXTS.map((f) => (
-            <div key={f.key}>
-              <label className="block text-xs mb-1">
-                {f.label}
-                {f.hint && <span className="text-[11px] opacity-50"> -【{f.hint}】</span>}
-              </label>
-              <input
-                className={inputCls}
-                value={fields[f.key] ?? ""}
-                placeholder={f.placeholder}
-                onChange={(e) => setField(f.key, e.target.value)}
-              />
-            </div>
-          ))}
-          {SETTING_SELECTS.map((f) => {
-            const current = fields[f.key] ?? "";
-            const known = f.options.some(([v]) => v === current);
-            return (
-              <div key={f.key}>
-                <label className="block text-xs mb-1">{f.label}</label>
-                <select className={inputCls} value={current} onChange={(e) => setField(f.key, e.target.value)}>
-                  <option value="">{f.empty}</option>
-                  {/* 保留配置里已有但不在预设列表中的值，避免保存时被悄悄改掉 */}
-                  {current !== "" && !known && <option value={current}>{current}（当前值）</option>}
-                  {f.options.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            );
-          })}
-          {SETTING_NUMBERS.map((f) => (
-            <div key={f.key}>
-              <label className="block text-xs mb-1">
-                {f.label}
-                {f.hint && <span className="text-[11px] opacity-50"> -【{f.hint}】</span>}
-              </label>
-              <input
-                type="number"
-                min={f.min}
-                max={f.max}
-                className={inputCls}
-                value={fields[f.key] ?? ""}
-                placeholder="未设置"
-                onChange={(e) => setField(f.key, e.target.value)}
-              />
-            </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-xl bg-gray-200/70 dark:bg-gray-800 p-1 gap-1">
+          {[
+            ["visual", "视觉与背景"],
+            ["layout", "布局与分组"],
+            ["basic", "基础与高级"],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setSubTab(key)}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition ${
+                subTab === key ? "bg-white dark:bg-gray-700 shadow text-theme-600 dark:text-theme-300" : "opacity-75"
+              }`}
+            >
+              {label}
+            </button>
           ))}
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4">
-          {SETTING_BOOLS.map((f) => (
-            <label key={f.key} className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={Boolean(fields[f.key])}
-                onChange={(e) => setField(f.key, e.target.checked)}
-              />
-              {f.label}
-            </label>
-          ))}
-        </div>
+        <span className="text-xs opacity-55">保存后写回 config/settings.yaml（原 YAML 注释会丢失）</span>
       </div>
 
-      <div className={card}>
-        <h2 className="font-semibold mb-3">背景设置</h2>
-        <div className="space-y-3">
-          <div className="relative h-44 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 bg-gray-900">
-            {bg.image ? (
-              <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url('${bg.image}')` }} />
-            ) : (
-              <div className="absolute inset-0 flex items-center justify-center text-xs opacity-50">
-                未设置背景图片，无法预览
-              </div>
-            )}
-            <div className="absolute inset-0" style={{ background: `rgba(17,24,39,${bgPreviewTint})` }} />
-            <div
-              className="absolute inset-0"
-              style={{
-                backdropFilter: bgPreviewFilter,
-                WebkitBackdropFilter: bgPreviewFilter,
-              }}
-            />
-            <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/40 text-[11px] text-white">
-              实时预览（拖动滑杆即时变化）
-            </span>
-          </div>
-          <div>
-            <label className="block text-xs mb-1">
-              背景图片地址
-              <span className="text-[11px] opacity-50"> -【支持本地路径或网络 URL；留空则不使用背景图】</span>
-            </label>
-            <input
-              className={inputCls}
-              value={bg.image ?? ""}
-              placeholder="/images/bg.png 或 https://example.com/bg.jpg"
-              onChange={(e) => setBgField("image", e.target.value)}
-            />
-          </div>
-          <div>
-            <label className="block text-xs mb-1">
-              模糊程度 blur（px）<span className="text-[11px] opacity-50"> -【0 = 不模糊（留空表示不设置）】</span>
-            </label>
-            <div className="flex items-center gap-3">
-              <input
-                type="range"
-                className="flex-1"
-                min={0}
-                max={64}
-                step={1}
-                value={bg.blur === "" ? 0 : bg.blur}
-                onChange={(e) => setBgField("blur", e.target.value)}
-              />
-              <input
-                type="number"
-                className="w-24 rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                min={0}
-                max={64}
-                value={bg.blur}
-                placeholder="未设置"
-                onChange={(e) => setBgField("blur", e.target.value)}
-              />
-              <button
-                type="button"
-                className="text-xs opacity-60 hover:opacity-100 shrink-0"
-                onClick={() => setBgField("blur", "")}
-              >
-                清除
-              </button>
-            </div>
-          </div>
-          {BG_NUMBERS.map((f) => {
-            const value = bg[f.key] ?? "";
-            return (
-              <div key={f.key}>
-                <label className="block text-xs mb-1">
-                  {f.label}
-                  <span className="text-[11px] opacity-50"> -【{f.hint}（留空表示不设置该效果）】</span>
-                </label>
-                <div className="flex items-center gap-3">
-                  <input
-                    type="range"
-                    className="flex-1"
-                    min={f.min}
-                    max={f.max}
-                    value={value === "" ? f.fallback : value}
-                    onChange={(e) => setBgField(f.key, e.target.value)}
-                  />
-                  <input
-                    type="number"
-                    className="w-24 rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700"
-                    min={f.min}
-                    max={f.max}
-                    value={value}
-                    placeholder="未设置"
-                    onChange={(e) => setBgField(f.key, e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    className="text-xs opacity-60 hover:opacity-100 shrink-0"
-                    onClick={() => setBgField(f.key, "")}
-                  >
-                    清除
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className={card}>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="font-semibold">分组布局 layout</h2>
-          <button
-            type="button"
-            className="text-sm text-theme-600 dark:text-theme-400 hover:underline flex items-center gap-1"
-            onClick={() =>
-              setLayoutRows((prev) => [
-                ...prev,
-                {
-                  name: "",
-                  icon: "",
-                  style: "",
-                  columns: "",
-                  header: "",
-                  iconsOnly: false,
-                  initiallyCollapsed: false,
-                  extra: {},
-                },
-              ])
-            }
-          >
-            <BiPlus /> 添加分组
-          </button>
-        </div>
-        <p className="text-[11px] opacity-50 mb-3">
-          分组名要和「服务 / 分组」「书签 / 链接」里的名称一致；此处的
-          <b>先后顺序</b>决定首页的分组显示顺序。
-        </p>
-        <div className="space-y-3">
-          {layoutRows.length === 0 && <p className="text-sm opacity-60">还没有配置任何分组布局。</p>}
-          {layoutRows.map((row, idx) => (
-            // 分组可以重名/为空，用下标作为 key 是这里唯一稳定的选择
-            // eslint-disable-next-line react/no-array-index-key
-            <div key={idx} className="p-3 rounded border border-gray-200 dark:border-gray-700">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-xs mb-1">分组名称</label>
-                  <input
-                    className={inputCls}
-                    value={row.name}
-                    placeholder="服务器监控"
-                    onChange={(e) => updateRow(idx, { name: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs mb-1">图标 URL / 名称</label>
-                  <input
-                    className={inputCls}
-                    value={row.icon}
-                    placeholder="https://example.com/icon.png"
-                    onChange={(e) => updateRow(idx, { icon: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs mb-1">排列方式 style</label>
-                  <select
-                    className={inputCls}
-                    value={row.style}
-                    onChange={(e) => updateRow(idx, { style: e.target.value })}
-                  >
-                    <option value="">默认</option>
-                    <option value="row">row 横排</option>
-                    <option value="column">column 竖排</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs mb-1">列数 columns（style 为 row 时生效）</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={10}
-                    className={inputCls}
-                    value={row.columns}
-                    placeholder="未设置"
-                    onChange={(e) => updateRow(idx, { columns: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs mb-1">分组标题 header</label>
-                  <select
-                    className={inputCls}
-                    value={row.header}
-                    onChange={(e) => updateRow(idx, { header: e.target.value })}
-                  >
-                    <option value="">默认（显示）</option>
-                    <option value="true">显示</option>
-                    <option value="false">隐藏</option>
-                  </select>
-                </div>
-                <div className="flex items-end gap-4 text-sm">
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={row.iconsOnly}
-                      onChange={(e) => updateRow(idx, { iconsOnly: e.target.checked })}
-                    />
-                    仅图标
-                  </label>
-                  <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={row.initiallyCollapsed}
-                      onChange={(e) => updateRow(idx, { initiallyCollapsed: e.target.checked })}
-                    />
-                    默认折叠
-                  </label>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 mt-2 text-sm">
-                <button type="button" className="opacity-60 hover:opacity-100" onClick={() => moveRow(idx, -1)}>
-                  ↑ 上移
-                </button>
-                <button type="button" className="opacity-60 hover:opacity-100" onClick={() => moveRow(idx, 1)}>
-                  ↓ 下移
+      {subTab === "visual" && (
+        <div className="space-y-6">
+          <div className={card}>
+            <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
+              <h2 className="font-semibold">壁纸与实时预览</h2>
+              <div className="inline-flex rounded-lg border border-gray-200 dark:border-gray-600 overflow-hidden text-xs">
+                <button
+                  type="button"
+                  onClick={() => setPreviewTheme("light")}
+                  className={`px-2.5 py-1 inline-flex items-center gap-1 ${
+                    previewTheme === "light" ? "bg-theme-500 text-white" : "opacity-70"
+                  }`}
+                >
+                  <BiSun /> 浅色预览
                 </button>
                 <button
                   type="button"
-                  className="text-red-500 hover:underline flex items-center gap-1 ml-auto"
-                  onClick={() => setLayoutRows((prev) => prev.filter((_, i) => i !== idx))}
+                  onClick={() => setPreviewTheme("dark")}
+                  className={`px-2.5 py-1 inline-flex items-center gap-1 ${
+                    previewTheme === "dark" ? "bg-theme-500 text-white" : "opacity-70"
+                  }`}
                 >
-                  <BiTrash /> 移除
+                  <BiMoon /> 深色预览
                 </button>
               </div>
             </div>
-          ))}
+
+            <div className="space-y-4">
+              <div
+                className={`relative h-48 rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700 ${
+                  previewTheme === "light" ? "bg-slate-100" : "bg-gray-900"
+                }`}
+              >
+                {previewBgState.backgroundImage ? (
+                  <div
+                    className="absolute inset-0 bg-cover bg-center"
+                    style={{ backgroundImage: `url('${previewBgState.backgroundImage}')` }}
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center text-xs opacity-55">
+                    {bg.disabled ? "已启用纯净画布模式（壁纸暂时隐藏）" : "未设置背景图片，显示纯色画布"}
+                  </div>
+                )}
+                {previewBgState.backgroundImage && (
+                  <>
+                    <div
+                      className="absolute inset-0"
+                      style={{ background: `rgba(${previewOverlayColor},${previewBgState.opacity})` }}
+                    />
+                    <div
+                      className="absolute inset-0"
+                      style={{
+                        backdropFilter: previewBgState.backdropFilter,
+                        WebkitBackdropFilter: previewBgState.backdropFilter,
+                      }}
+                    />
+                  </>
+                )}
+                <div className="relative z-10 h-full flex flex-col justify-between p-4">
+                  <div className="flex justify-center my-auto">
+                    <div
+                      style={sampleCardStyle}
+                      className={`px-5 py-3 shadow-md backdrop-blur-sm border border-white/25 ${
+                        previewTheme === "light" ? "text-gray-900" : "text-white"
+                      }`}
+                    >
+                      <div className="text-sm font-semibold">示例服务卡片</div>
+                      <div className="text-[11px] opacity-75">圆角与卡片透明度实时生效</div>
+                    </div>
+                  </div>
+                  <span className="self-start px-2 py-0.5 rounded bg-black/45 text-[11px] text-white">
+                    实时预览 · {previewTheme === "light" ? "浅色" : "深色"}遮罩{" "}
+                    {Math.round((1 - previewBgState.opacity) * 100)}%
+                  </span>
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={Boolean(bg.disabled)}
+                  onChange={(e) => setBgField("disabled", e.target.checked)}
+                />
+                纯净画布模式（暂时关闭壁纸展示，但保留下方壁纸地址）
+              </label>
+
+              <div>
+                <label className="block text-xs mb-1">
+                  背景图片地址
+                  <span className="text-[11px] opacity-50"> -【支持 /api/assets/wallpapers/... 或网络 URL】</span>
+                </label>
+                <div className="flex flex-wrap sm:flex-nowrap gap-2">
+                  <input
+                    className={`${inputCls} flex-1 min-w-[200px]`}
+                    value={bg.image ?? ""}
+                    placeholder="/api/assets/wallpapers/... 或 https://example.com/bg.jpg"
+                    onChange={(e) => setBgField("image", e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !showWpDrawer;
+                      setShowWpDrawer(next);
+                      if (next) loadWallpapers();
+                    }}
+                    className="px-3 py-1.5 rounded border border-gray-300 dark:border-gray-600 text-xs inline-flex items-center gap-1 shrink-0"
+                  >
+                    <BiImages /> 素材库选壁纸
+                  </button>
+                  <label className="cursor-pointer px-3 py-1.5 rounded bg-theme-500 text-white text-xs hover:bg-theme-600 inline-flex items-center gap-1 shrink-0">
+                    <BiUpload /> {uploadingWp ? "上传中…" : "上传壁纸"}
+                    <input
+                      type="file"
+                      accept="image/*,.svg"
+                      className="hidden"
+                      disabled={uploadingWp}
+                      onChange={handleUploadWallpaper}
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {showWpDrawer && (
+                <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3 bg-gray-50 dark:bg-gray-900/40">
+                  {wallpapers.length === 0 ? (
+                    <p className="text-xs opacity-60">壁纸素材库暂无图片，请点击右侧「上传壁纸」。</p>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {wallpapers.map((wp) => (
+                        <button
+                          key={wp.filename}
+                          type="button"
+                          onClick={() => {
+                            setBgField("image", wp.url);
+                            setBgField("disabled", false);
+                            setShowWpDrawer(false);
+                          }}
+                          className={`relative h-20 rounded-lg overflow-hidden border-2 transition ${
+                            bg.image === wp.url ? "border-theme-500" : "border-transparent hover:border-theme-400/60"
+                          }`}
+                          title={wp.filename}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={wp.url} alt={wp.filename} className="w-full h-full object-cover" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-3 pt-2 border-t border-gray-100 dark:border-gray-700">
+                <StepperSlider
+                  label="浅色模式壁纸可见度 lightOpacity"
+                  hint="留空则回退至通用 opacity；100% = 纯壁纸无遮罩"
+                  min={0}
+                  max={100}
+                  unit="%"
+                  value={bg.lightOpacity}
+                  fallback={bg.opacity === "" || bg.opacity === undefined ? 100 : Number(bg.opacity)}
+                  onChange={(v) => setBgField("lightOpacity", v)}
+                  onClear={() => setBgField("lightOpacity", "")}
+                />
+                <StepperSlider
+                  label="深色模式壁纸可见度 darkOpacity"
+                  hint="留空则回退至通用 opacity；建议 30–60%"
+                  min={0}
+                  max={100}
+                  unit="%"
+                  value={bg.darkOpacity}
+                  fallback={bg.opacity === "" || bg.opacity === undefined ? 100 : Number(bg.opacity)}
+                  onChange={(v) => setBgField("darkOpacity", v)}
+                  onClear={() => setBgField("darkOpacity", "")}
+                />
+                <StepperSlider
+                  label="模糊程度 blur"
+                  hint="0 = 不模糊"
+                  min={0}
+                  max={64}
+                  unit="px"
+                  value={bg.blur}
+                  fallback={0}
+                  onChange={(v) => setBgField("blur", v)}
+                  onClear={() => setBgField("blur", "")}
+                />
+                {BG_NUMBERS.map((f) => (
+                  <StepperSlider
+                    key={f.key}
+                    label={f.label}
+                    hint={f.hint}
+                    min={f.min}
+                    max={f.max}
+                    unit={f.key === "hueRotate" ? "°" : "%"}
+                    value={bg[f.key] ?? ""}
+                    fallback={f.fallback}
+                    onChange={(v) => setBgField(f.key, v)}
+                    onClear={() => setBgField(f.key, "")}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className={card}>
+            <h2 className="font-semibold mb-3">主题与卡片质感</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+              {SETTING_SELECTS.filter((f) => visualSelectKeys.has(f.key)).map(renderSelectField)}
+            </div>
+            <div className="space-y-3 pt-3 border-t border-gray-100 dark:border-gray-700">
+              <StepperSlider
+                label="全局卡片圆角 cardRadius"
+                hint="作用于首页服务卡片、书签卡片与登录卡片（留空保持默认）"
+                min={0}
+                max={24}
+                unit="px"
+                value={cardRadius}
+                fallback={8}
+                onChange={setCardRadius}
+                onClear={() => setCardRadius("")}
+              />
+              <StepperSlider
+                label="全局卡片背景不透明度 cardOpacity"
+                hint="0% 完全透明，100% 实色（留空保持默认）"
+                min={0}
+                max={100}
+                unit="%"
+                value={cardOpacity}
+                fallback={20}
+                onChange={setCardOpacity}
+                onClear={() => setCardOpacity("")}
+              />
+            </div>
+          </div>
         </div>
-      </div>
+      )}
 
-      <div className={card}>
-        <h2 className="font-semibold mb-3">服务商 API Key（providers）</h2>
-        <textarea
-          className={`${inputCls} font-mono text-xs`}
-          rows={4}
-          value={providersText}
-          placeholder={"openweathermap: your-api-key\nweatherapi: your-api-key"}
-          onChange={(e) => setProvidersText(e.target.value)}
-        />
-        <p className="text-[11px] opacity-50 mt-1">原始 YAML。这些密钥只在服务端使用，不会下发到首页。</p>
-      </div>
+      {subTab === "layout" && (
+        <div className="space-y-6">
+          <div className={card}>
+            <h2 className="font-semibold mb-3">版面与交互开关</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+              {SETTING_NUMBERS.map((f) => (
+                <div key={f.key}>
+                  <label className="block text-xs mb-1">
+                    {f.label}
+                    {f.hint && <span className="text-[11px] opacity-50"> -【{f.hint}】</span>}
+                  </label>
+                  <input
+                    type="number"
+                    min={f.min}
+                    max={f.max}
+                    className={inputCls}
+                    value={fields[f.key] ?? ""}
+                    placeholder="未设置"
+                    onChange={(e) => setField(f.key, e.target.value)}
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={showNavRail} onChange={(e) => setShowNavRail(e.target.checked)} />
+                宽屏显示左侧分组目录轨（showNavRail）
+              </label>
+              {SETTING_BOOLS.filter((f) => layoutBoolKeys.has(f.key)).map((f) => (
+                <label key={f.key} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(fields[f.key])}
+                    onChange={(e) => setField(f.key, e.target.checked)}
+                  />
+                  {f.label}
+                </label>
+              ))}
+            </div>
+          </div>
 
-      <details className={card}>
-        <summary className="font-semibold cursor-pointer">其他高级设置（原始 YAML）</summary>
-        <textarea
-          className={`${inputCls} font-mono text-xs mt-3`}
-          rows={8}
-          value={advancedText}
-          placeholder={"quicklaunch:\n  searchDescriptions: true\n  hideInternetSearch: true"}
-          onChange={(e) => setAdvancedText(e.target.value)}
-        />
-        <p className="text-[11px] opacity-50 mt-1">
-          上面表单没有覆盖到的 settings.yaml 字段都会出现在这里，保存时原样写回，不会丢失。
-        </p>
-      </details>
+          <div className={card}>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="font-semibold">分组布局 layout（支持拖拽排序）</h2>
+              <button
+                type="button"
+                className="text-sm text-theme-600 dark:text-theme-400 hover:underline flex items-center gap-1"
+                onClick={() =>
+                  setLayoutRows((prev) => [
+                    ...prev,
+                    {
+                      name: "",
+                      icon: "",
+                      style: "",
+                      columns: "",
+                      header: "",
+                      iconsOnly: false,
+                      initiallyCollapsed: false,
+                      extra: {},
+                    },
+                  ])
+                }
+              >
+                <BiPlus /> 添加分组
+              </button>
+            </div>
+            <p className="text-[11px] opacity-50 mb-3">
+              分组名需与「书签链接」「服务分组」中的名称一致；拖动左侧手柄即可调整首页分组顺序。
+            </p>
+            <div className="space-y-3">
+              {layoutRows.length === 0 && <p className="text-sm opacity-60">还没有配置任何分组布局。</p>}
+              {layoutRows.map((row, idx) => (
+                // 分组可以重名/为空，用下标作为 key 是这里唯一稳定的选择
+                // eslint-disable-next-line react/no-array-index-key
+                <div
+                  key={idx}
+                  draggable
+                  onDragStart={(e) => {
+                    setDragRowIdx(idx);
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", String(idx));
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "move";
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const from = Number(e.dataTransfer.getData("text/plain"));
+                    if (!Number.isNaN(from) && from !== idx) {
+                      setLayoutRows((prev) => {
+                        const next = [...prev];
+                        const [moved] = next.splice(from, 1);
+                        next.splice(idx, 0, moved);
+                        return next;
+                      });
+                    }
+                    setDragRowIdx(null);
+                  }}
+                  className={`p-3 rounded border border-gray-200 dark:border-gray-700 ${
+                    dragRowIdx === idx ? "opacity-50" : ""
+                  }`}
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-xs mb-1">分组名称</label>
+                      <input
+                        className={inputCls}
+                        value={row.name}
+                        placeholder="服务器监控"
+                        onChange={(e) => updateRow(idx, { name: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs mb-1">图标 URL / 名称</label>
+                      <div className="flex gap-1.5">
+                        <input
+                          className={`${inputCls} flex-1 min-w-0`}
+                          value={row.icon}
+                          placeholder="/api/assets/icons/... 或 docker.png"
+                          onChange={(e) => updateRow(idx, { icon: e.target.value })}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setIconPickerTarget({ type: "layout", idx, query: row.name })}
+                          className="px-2.5 rounded border border-gray-300 dark:border-gray-600 text-xs hover:bg-gray-50 dark:hover:bg-gray-700 shrink-0"
+                          title="选择分组图标"
+                        >
+                          <BiImage />
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs mb-1">排列方式 style</label>
+                      <select
+                        className={inputCls}
+                        value={row.style}
+                        onChange={(e) => updateRow(idx, { style: e.target.value })}
+                      >
+                        <option value="">默认</option>
+                        <option value="row">row 横排</option>
+                        <option value="column">column 竖排</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs mb-1">列数 columns（style 为 row 时生效）</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={10}
+                        className={inputCls}
+                        value={row.columns}
+                        placeholder="未设置"
+                        onChange={(e) => updateRow(idx, { columns: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs mb-1">分组标题 header</label>
+                      <select
+                        className={inputCls}
+                        value={row.header}
+                        onChange={(e) => updateRow(idx, { header: e.target.value })}
+                      >
+                        <option value="">默认（显示）</option>
+                        <option value="true">显示</option>
+                        <option value="false">隐藏</option>
+                      </select>
+                    </div>
+                    <div className="flex items-end gap-4 text-sm">
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={row.iconsOnly}
+                          onChange={(e) => updateRow(idx, { iconsOnly: e.target.checked })}
+                        />
+                        仅图标
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={row.initiallyCollapsed}
+                          onChange={(e) => updateRow(idx, { initiallyCollapsed: e.target.checked })}
+                        />
+                        默认折叠
+                      </label>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 mt-2 text-sm">
+                    <span className="inline-flex items-center gap-1 opacity-60 cursor-grab active:cursor-grabbing text-xs">
+                      <BiMoveVertical /> 拖拽排序
+                    </span>
+                    <button
+                      type="button"
+                      className="opacity-60 hover:opacity-100 text-xs"
+                      onClick={() => moveRow(idx, -1)}
+                    >
+                      ↑ 上移
+                    </button>
+                    <button
+                      type="button"
+                      className="opacity-60 hover:opacity-100 text-xs"
+                      onClick={() => moveRow(idx, 1)}
+                    >
+                      ↓ 下移
+                    </button>
+                    <button
+                      type="button"
+                      className="text-red-500 hover:underline flex items-center gap-1 ml-auto text-xs"
+                      onClick={() => setLayoutRows((prev) => prev.filter((_, i) => i !== idx))}
+                    >
+                      <BiTrash /> 移除
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {subTab === "basic" && (
+        <div className="space-y-6">
+          <div className={card}>
+            <h2 className="font-semibold mb-3">基础配置</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {SETTING_TEXTS.map((f) => {
+                if (f.key === "favicon") {
+                  const previewSrc = resolveIconPreviewSrc(fields.favicon);
+                  return (
+                    <div key={f.key}>
+                      <label className="block text-xs mb-1">{f.label}</label>
+                      <div className="flex items-center gap-2">
+                        {previewSrc && (
+                          <div className="w-9 h-9 rounded border border-gray-200 dark:border-gray-600 bg-gray-100 dark:bg-gray-900 flex items-center justify-center shrink-0 overflow-hidden">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={previewSrc} alt="favicon" className="w-6 h-6 object-contain" />
+                          </div>
+                        )}
+                        <input
+                          className={`${inputCls} flex-1 min-w-0`}
+                          value={fields[f.key] ?? ""}
+                          placeholder={f.placeholder}
+                          onChange={(e) => setField(f.key, e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setIconPickerTarget({ type: "favicon", query: "home" })}
+                          className="px-3 py-2 rounded border border-gray-300 dark:border-gray-600 text-xs shrink-0 inline-flex items-center gap-1"
+                        >
+                          <BiImage /> 选图标
+                        </button>
+                      </div>
+                    </div>
+                  );
+                }
+                return (
+                  <div key={f.key}>
+                    <label className="block text-xs mb-1">
+                      {f.label}
+                      {f.hint && <span className="text-[11px] opacity-50"> -【{f.hint}】</span>}
+                    </label>
+                    <input
+                      className={inputCls}
+                      value={fields[f.key] ?? ""}
+                      placeholder={f.placeholder}
+                      onChange={(e) => setField(f.key, e.target.value)}
+                    />
+                  </div>
+                );
+              })}
+              {SETTING_SELECTS.filter((f) => basicSelectKeys.has(f.key)).map(renderSelectField)}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4">
+              {SETTING_BOOLS.filter((f) => basicBoolKeys.has(f.key)).map((f) => (
+                <label key={f.key} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(fields[f.key])}
+                    onChange={(e) => setField(f.key, e.target.checked)}
+                  />
+                  {f.label}
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className={card}>
+            <h2 className="font-semibold mb-3">服务商 API Key（providers）</h2>
+            <textarea
+              className={`${inputCls} font-mono text-xs`}
+              rows={4}
+              value={providersText}
+              placeholder={"openweathermap: your-api-key\nweatherapi: your-api-key"}
+              onChange={(e) => setProvidersText(e.target.value)}
+            />
+            <p className="text-[11px] opacity-50 mt-1">原始 YAML。这些密钥只在服务端使用，不会下发到首页。</p>
+          </div>
+
+          <details className={card}>
+            <summary className="font-semibold cursor-pointer">其他高级设置（原始 YAML）</summary>
+            <textarea
+              className={`${inputCls} font-mono text-xs mt-3`}
+              rows={8}
+              value={advancedText}
+              placeholder={"quicklaunch:\n  searchDescriptions: true\n  hideInternetSearch: true"}
+              onChange={(e) => setAdvancedText(e.target.value)}
+            />
+            <p className="text-[11px] opacity-50 mt-1">
+              上面表单没有覆盖到的 settings.yaml 字段都会出现在这里，保存时原样写回，不会丢失。
+            </p>
+          </details>
+        </div>
+      )}
 
       {error && (
         <div className="flex items-center gap-2 rounded-lg bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 px-3 py-2 text-sm">
@@ -1822,10 +2451,18 @@ function SettingsPanel() {
         </button>
       </div>
 
-      <p className="text-xs opacity-50">
-        改动会写回 config/settings.yaml，并自动保留一份 settings.yaml.bak。
-        <b>注意：保存后原文件里的 YAML 注释会丢失</b>（配置本身不受影响）。
-      </p>
+      <IconPicker
+        isOpen={Boolean(iconPickerTarget)}
+        onClose={() => setIconPickerTarget(null)}
+        initialQuery={iconPickerTarget?.query || ""}
+        onSelect={(val) => {
+          if (iconPickerTarget?.type === "favicon") {
+            setField("favicon", val);
+          } else if (iconPickerTarget?.type === "layout") {
+            updateRow(iconPickerTarget.idx, { icon: val });
+          }
+        }}
+      />
     </form>
   );
 }
@@ -1837,6 +2474,7 @@ function BackupPanel() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [restoreFile, setRestoreFile] = useState(null);
+  const [includeAssets, setIncludeAssets] = useState(true);
 
   const card = "p-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow";
 
@@ -1844,7 +2482,7 @@ function BackupPanel() {
     setError("");
     setNotice("");
     try {
-      const res = await fetch("/api/admin/backup");
+      const res = await fetch(`/api/admin/backup?includeAssets=${includeAssets ? "1" : "0"}`);
       if (!res.ok) throw new Error("导出失败");
       const text = await res.text();
       const bundle = JSON.parse(text);
@@ -1928,6 +2566,10 @@ function BackupPanel() {
       <div className={card}>
         <h2 className="font-semibold mb-3">导出备份</h2>
         <p className="text-sm opacity-60 mb-3">把当前所有配置打包成一个 .json 文件下载到本地，便于迁移或灾难恢复。</p>
+        <label className="flex items-center gap-2 text-sm mb-3">
+          <input type="checkbox" checked={includeAssets} onChange={(e) => setIncludeAssets(e.target.checked)} />
+          包含本地素材库（<code>config/assets/icons</code> 与 <code>wallpapers</code>）
+        </label>
         <button
           type="button"
           onClick={exportBackup}
@@ -2297,6 +2939,16 @@ export default function Admin() {
             <BiServer /> 服务分组
           </button>
           <button
+            onClick={() => setTab("assets")}
+            className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-1 ${
+              tab === "assets"
+                ? "bg-theme-500 text-white"
+                : "bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700"
+            }`}
+          >
+            <BiImages /> 素材库
+          </button>
+          <button
             onClick={() => setTab("site")}
             className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-1 ${
               tab === "site"
@@ -2340,6 +2992,7 @@ export default function Admin() {
 
         {tab === "bookmarks" && <BookmarksPanel />}
         {tab === "services" && <ServicesPanel />}
+        {tab === "assets" && <AssetsPanel />}
         {tab === "site" && <SitePanel />}
         {tab === "settings" && <SettingsPanel />}
         {tab === "backup" && <BackupPanel />}

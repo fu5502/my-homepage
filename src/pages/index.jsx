@@ -2,6 +2,7 @@
 import classNames from "classnames";
 import BookmarksGroup from "components/bookmarks/group";
 import ErrorBoundary from "components/errorboundry";
+import NavRail from "components/nav-rail";
 import QuickLaunch from "components/quicklaunch";
 import ServicesGroup from "components/services/group";
 import Tab, { slugifyAndEncode } from "components/tab";
@@ -15,8 +16,9 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import Script from "next/script";
 import { useContext, useEffect, useMemo, useState } from "react";
-import { BiCog, BiError } from "react-icons/bi";
+import { BiCog, BiCollapseVertical, BiError, BiExpandVertical } from "react-icons/bi";
 import useSWR, { SWRConfig } from "swr";
+import { CollapseContext } from "utils/contexts/collapse";
 import { ColorContext } from "utils/contexts/color";
 import { SettingsContext } from "utils/contexts/settings";
 import { TabContext } from "utils/contexts/tab";
@@ -26,6 +28,7 @@ import { bookmarksResponse, servicesResponse, widgetsResponse } from "utils/conf
 import { getSettings } from "utils/config/config";
 import useWindowFocus from "utils/hooks/window-focus";
 import createLogger from "utils/logger";
+import { getAppearanceProps, resolveBackgroundState } from "utils/styles/appearance";
 import themes from "utils/styles/themes";
 
 // 仓库地址：固定显示在首页页脚版权处，不在后台提供修改入口
@@ -221,6 +224,7 @@ function Home({ initialSettings }) {
   const { color, setColor } = useContext(ColorContext);
   const { settings, setSettings } = useContext(SettingsContext);
   const { activeTab, setActiveTab } = useContext(TabContext);
+  const collapse = useContext(CollapseContext);
   const { asPath } = useRouter();
 
   useEffect(() => {
@@ -299,21 +303,49 @@ function Home({ initialSettings }) {
     }
   });
 
-  const servicesAndBookmarksGroups = useMemo(() => {
+  const visibleGroupsMeta = useMemo(() => {
     const tabGroupFilter = (g) => g && [activeTab, ""].includes(slugifyAndEncode(settings.layout?.[g.name]?.tab));
     const undefinedGroupFilter = (g) => settings.layout?.[g.name] === undefined;
+
+    if (!settings.layout && JSON.stringify(settings.layout) !== JSON.stringify(initialSettings.layout)) {
+      return { waiting: true, layoutGroups: [], serviceGroups: [], bookmarkGroups: [], navGroups: [] };
+    }
 
     const layoutGroups = Object.keys(settings.layout ?? {})
       .map((groupName) => services?.find((g) => g.name === groupName) ?? bookmarks?.find((b) => b.name === groupName))
       .filter(tabGroupFilter);
+    const serviceGroups = services?.filter(tabGroupFilter).filter(undefinedGroupFilter) ?? [];
+    const bookmarkGroups = bookmarks?.filter(tabGroupFilter).filter(undefinedGroupFilter) ?? [];
 
-    if (!settings.layout && JSON.stringify(settings.layout) !== JSON.stringify(initialSettings.layout)) {
+    const toMeta = (g) => {
+      const kind = g.services ? "service" : "bookmark";
+      return {
+        key: `${kind}:${g.name}`,
+        anchorId: `group-${kind}-${slugifyAndEncode(g.name)}`,
+        name: g.name,
+        kind,
+        defaultCollapsed: Boolean(settings.layout?.[g.name]?.initiallyCollapsed ?? settings.groupsInitiallyCollapsed),
+      };
+    };
+
+    const navGroups = [...layoutGroups, ...serviceGroups, ...bookmarkGroups].map(toMeta);
+    return { waiting: false, layoutGroups, serviceGroups, bookmarkGroups, navGroups };
+  }, [activeTab, services, bookmarks, settings.layout, settings.groupsInitiallyCollapsed, initialSettings.layout]);
+
+  const allCollapsed = collapse.areAllCollapsed(visibleGroupsMeta.navGroups);
+  const toggleCollapseAll = () => {
+    const keys = visibleGroupsMeta.navGroups.map((g) => g.key);
+    if (allCollapsed) collapse.expandAll(keys);
+    else collapse.collapseAll(keys);
+  };
+
+  const servicesAndBookmarksGroups = useMemo(() => {
+    if (visibleGroupsMeta.waiting) {
       // wait for settings to populate (if different from initial settings), otherwise all the widgets will be requested initially even if we are on a single tab
       return <div />;
     }
 
-    const serviceGroups = services?.filter(tabGroupFilter).filter(undefinedGroupFilter);
-    const bookmarkGroups = bookmarks.filter(tabGroupFilter).filter(undefinedGroupFilter);
+    const { layoutGroups, serviceGroups, bookmarkGroups } = visibleGroupsMeta;
 
     return (
       <>
@@ -342,6 +374,7 @@ function Home({ initialSettings }) {
                 <ServicesGroup
                   key={group.name}
                   group={group}
+                  groupAnchorId={`group-service-${slugifyAndEncode(group.name)}`}
                   layout={settings.layout?.[group.name]}
                   maxGroupColumns={settings.fiveColumns ? 5 : settings.maxGroupColumns}
                   disableCollapse={settings.disableCollapse}
@@ -352,6 +385,7 @@ function Home({ initialSettings }) {
                 <BookmarksGroup
                   key={group.name}
                   bookmarks={group}
+                  groupAnchorId={`group-bookmark-${slugifyAndEncode(group.name)}`}
                   layout={settings.layout?.[group.name]}
                   disableCollapse={settings.disableCollapse}
                   maxGroupColumns={settings.maxBookmarkGroupColumns ?? settings.maxGroupColumns}
@@ -361,12 +395,13 @@ function Home({ initialSettings }) {
             )}
           </div>
         )}
-        {serviceGroups?.length > 0 && (
+        {serviceGroups.length > 0 && (
           <div key="services" id="services" className="flex flex-wrap m-4 sm:m-8 sm:mt-4 items-start mb-2">
             {serviceGroups.map((group) => (
               <ServicesGroup
                 key={group.name}
                 group={group}
+                groupAnchorId={`group-service-${slugifyAndEncode(group.name)}`}
                 layout={settings.layout?.[group.name]}
                 maxGroupColumns={settings.fiveColumns ? 5 : settings.maxGroupColumns}
                 disableCollapse={settings.disableCollapse}
@@ -375,12 +410,13 @@ function Home({ initialSettings }) {
             ))}
           </div>
         )}
-        {bookmarkGroups?.length > 0 && (
+        {bookmarkGroups.length > 0 && (
           <div key="bookmarks" id="bookmarks" className="flex flex-wrap m-4 sm:m-8 sm:mt-4 items-start mb-2">
             {bookmarkGroups.map((group) => (
               <BookmarksGroup
                 key={group.name}
                 bookmarks={group}
+                groupAnchorId={`group-bookmark-${slugifyAndEncode(group.name)}`}
                 layout={settings.layout?.[group.name]}
                 disableCollapse={settings.disableCollapse}
                 maxGroupColumns={settings.maxBookmarkGroupColumns ?? settings.maxGroupColumns}
@@ -394,9 +430,7 @@ function Home({ initialSettings }) {
     );
   }, [
     tabs,
-    activeTab,
-    services,
-    bookmarks,
+    visibleGroupsMeta,
     settings.layout,
     settings.fiveColumns,
     settings.maxGroupColumns,
@@ -406,7 +440,6 @@ function Home({ initialSettings }) {
     settings.cardBlur,
     settings.groupsInitiallyCollapsed,
     settings.bookmarksStyle,
-    initialSettings.layout,
   ]);
 
   return (
@@ -501,10 +534,30 @@ function Home({ initialSettings }) {
           </div>
         </div>
 
+        {settings.showNavRail !== false && !visibleGroupsMeta.waiting && (
+          <NavRail
+            groups={visibleGroupsMeta.navGroups}
+            disableCollapse={settings.disableCollapse}
+            allCollapsed={allCollapsed}
+            onToggleCollapseAll={toggleCollapseAll}
+          />
+        )}
+
         {servicesAndBookmarksGroups}
 
         <div id="footer" className="flex flex-col mt-auto p-8 w-full">
           <div id="style" className="flex w-full justify-end gap-x-2">
+            {!settings.disableCollapse && visibleGroupsMeta.navGroups.length > 0 && (
+              <button
+                type="button"
+                onClick={toggleCollapseAll}
+                title={allCollapsed ? "全部展开" : "全部折叠"}
+                aria-label={allCollapsed ? "全部展开" : "全部折叠"}
+                className="flex items-center opacity-70 hover:opacity-100"
+              >
+                {allCollapsed ? <BiExpandVertical className="text-xl" /> : <BiCollapseVertical className="text-xl" />}
+              </button>
+            )}
             {!settings?.color && <ColorToggle />}
             <Link href="/admin" title="后台管理" className="flex items-center opacity-70 hover:opacity-100">
               <BiCog className="text-xl" />
@@ -538,63 +591,12 @@ function Home({ initialSettings }) {
   );
 }
 
-// Tailwind's backdrop-blur scale, in pixels.
-const BACKDROP_BLUR_PX = {
-  none: 0,
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 24,
-  "2xl": 40,
-  "3xl": 64,
-};
-
-// Upstream only maps blur/saturate/brightness onto Tailwind backdrop classes.
-// contrast/grayscale/hueRotate have no matching class, so when any of them is
-// configured we compose the entire filter chain inline instead.
-function buildBackdropFilter(bg) {
-  const parts = [];
-
-  if (bg.blur !== undefined) {
-    const px = typeof bg.blur === "number" ? bg.blur : (BACKDROP_BLUR_PX[bg.blur] ?? Number(bg.blur));
-    if (Number.isFinite(px) && px > 0) parts.push(`blur(${px}px)`);
-  }
-  if (bg.saturate !== undefined) parts.push(`saturate(${bg.saturate}%)`);
-  if (bg.brightness !== undefined) parts.push(`brightness(${bg.brightness}%)`);
-  if (bg.contrast !== undefined) parts.push(`contrast(${bg.contrast}%)`);
-  if (bg.grayscale !== undefined) parts.push(`grayscale(${bg.grayscale}%)`);
-  if (bg.hueRotate !== undefined) parts.push(`hue-rotate(${bg.hueRotate}deg)`);
-
-  return parts.join(" ");
-}
-
 export default function Wrapper({ initialSettings, fallback }) {
   const { theme } = useContext(ThemeContext);
   const { color } = useContext(ColorContext);
-  let backgroundImage = "";
-  let opacity = initialSettings?.backgroundOpacity ?? 0;
-  let backdropFilter = "";
-  if (initialSettings?.background) {
-    const bg = initialSettings.background;
-    if (typeof bg === "object") {
-      backgroundImage = bg.image || "";
-      if (bg.opacity !== undefined) {
-        opacity = 1 - bg.opacity / 100;
-      }
-      // Compose the whole filter chain inline so every slider (saturate,
-      // brightness, blur, contrast, grayscale, hueRotate) takes effect without
-      // relying on Tailwind dynamic utility classes, which v4 does not generate
-      // at runtime. A backdrop-filter is only applied when at least one filter
-      // field is configured (opacity is handled separately via the overlay).
-      const FILTER_KEYS = ["blur", "saturate", "brightness", "contrast", "grayscale", "hueRotate"];
-      if (FILTER_KEYS.some((k) => bg[k] !== undefined)) {
-        backdropFilter = buildBackdropFilter(bg);
-      }
-    } else {
-      backgroundImage = bg;
-    }
-  }
+  const effectiveTheme = theme || initialSettings?.theme || "dark";
+  const { backgroundImage, opacity, backdropFilter } = resolveBackgroundState(initialSettings, effectiveTheme);
+  const { style: appearanceStyle, dataAttrs: appearanceDataAttrs } = getAppearanceProps(initialSettings);
 
   useEffect(() => {
     const html = document.documentElement;
@@ -632,7 +634,12 @@ export default function Wrapper({ initialSettings, fallback }) {
           }}
         />
       )}
-      <div id="page_wrapper" className="relative h-full">
+      <div
+        id="page_wrapper"
+        className="relative h-full"
+        style={Object.keys(appearanceStyle).length ? appearanceStyle : undefined}
+        {...appearanceDataAttrs}
+      >
         <div
           id="inner_wrapper"
           tabIndex="-1"

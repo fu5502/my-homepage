@@ -20,8 +20,9 @@ export async function middleware(req) {
     return NextResponse.json({ error: "Host validation failed. See logs for more details." }, { status: 400 });
   }
 
-  const pathname = new URL(req.url).pathname;
-  if (authEnabled && !pathname.startsWith("/api/healthcheck")) {
+  const parsedUrl = new URL(req.url);
+  const pathname = parsedUrl.pathname;
+  if (authEnabled && !pathname.startsWith("/api/healthcheck") && pathname !== "/api/public/wallpaper") {
     // The MCP API handler authorizes both bearer tokens and Homepage sessions.
     if (pathname === "/api/mcp") {
       return NextResponse.next();
@@ -29,8 +30,9 @@ export async function middleware(req) {
 
     const token = await getToken({ req, secret: authSecret });
     if (!token) {
+      const callbackPath = `${parsedUrl.pathname}${parsedUrl.search}` || "/";
       const signInUrl = new URL("/auth/signin", req.url);
-      signInUrl.searchParams.set("callbackUrl", "/");
+      signInUrl.searchParams.set("callbackUrl", callbackPath);
       return NextResponse.redirect(signInUrl);
     }
   }

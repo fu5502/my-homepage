@@ -182,6 +182,55 @@ export async function reorderBookmarks({ group, order }) {
   return model;
 }
 
+// Batch-append imported bookmarks into bookmarks.yaml with a single atomic write.
+// Missing groups are created automatically; name collisions inside a group get
+// suffixed with " (2)", " (3)", ... so existing entries are never overwritten.
+export async function importBookmarksBatch(items) {
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new Error("没有可导入的书签");
+  }
+
+  const model = await readBookmarksModel();
+  let added = 0;
+
+  items.forEach((item) => {
+    if (!item || !item.href) return;
+    const groupName = String(item.group || "导入的书签").trim() || "导入的书签";
+    const baseName = String(item.name || item.href).trim() || item.href;
+    let g = model.find((x) => x.name === groupName);
+    if (!g) {
+      g = { name: groupName, bookmarks: [] };
+      model.push(g);
+    }
+
+    const existingNames = new Set(g.bookmarks.map((b) => b.name));
+    let finalName = baseName;
+    let seq = 2;
+    while (existingNames.has(finalName)) {
+      finalName = `${baseName} (${seq})`;
+      seq += 1;
+    }
+
+    g.bookmarks.push(
+      cleanFields({
+        name: finalName,
+        abbr: item.abbr,
+        href: String(item.href).trim(),
+        icon: item.icon,
+        description: item.description,
+      }),
+    );
+    added += 1;
+  });
+
+  if (added === 0) {
+    throw new Error("没有可导入的有效书签");
+  }
+
+  await writeBookmarksModel(model);
+  return { added, model };
+}
+
 // ---------------------------------------------------------------------------
 // Services (config/services.yaml) — grouped list of services, each with an
 // optional `widget` (type-specific monitor) and `options` (list).
@@ -516,6 +565,9 @@ const SETTINGS_KEY_ORDER = [
   "useEqualHeights",
   "hideErrors",
   "showStats",
+  "cardRadius",
+  "cardOpacity",
+  "showNavRail",
   "base",
   "providers",
   "background",
@@ -664,6 +716,8 @@ export async function writeSettingsModel(model) {
 const BACKUP_TEXT_EXT = new Set([".yaml", ".yml", ".css", ".js", ".json", ".txt", ".conf", ".md", ".toml", ".ini"]);
 const BACKUP_BIN_EXT = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico", ".bmp"]);
 
+const BACKUP_ASSET_PATH_RE = /^assets\/(icons|wallpapers)\/([a-z0-9._-]+)$/i;
+
 // Only accept plain filenames with a known extension; reject path traversal
 // and dotfiles (so .bak/.tmp/.env/.DS_Store never leak in or get written).
 function isBackupFile(name) {
@@ -673,7 +727,17 @@ function isBackupFile(name) {
   return BACKUP_TEXT_EXT.has(ext) || BACKUP_BIN_EXT.has(ext);
 }
 
-export async function readAllConfigs() {
+function isBackupAssetPath(name) {
+  if (!name || typeof name !== "string") return false;
+  const match = name.match(BACKUP_ASSET_PATH_RE);
+  if (!match) return false;
+  const filename = match[2];
+  if (filename.startsWith(".") || filename.includes("..")) return false;
+  const ext = path.extname(filename).toLowerCase();
+  return BACKUP_BIN_EXT.has(ext);
+}
+
+export async function readAllConfigs({ includeAssets = true } = {}) {
   const files = {};
   let entries = [];
   try {
@@ -693,6 +757,27 @@ export async function readAllConfigs() {
       files[e.name] = { content: buf.toString("utf8"), encoding: "utf8" };
     }
   }
+
+  if (includeAssets) {
+    for (const category of ["icons", "wallpapers"]) {
+      const assetDir = path.join(CONF_DIR, "assets", category);
+      let assetEntries = [];
+      try {
+        assetEntries = await fs.readdir(assetDir, { withFileTypes: true });
+      } catch (e) {
+        assetEntries = [];
+      }
+      for (const e of assetEntries) {
+        if (!e.isFile()) continue;
+        const key = `assets/${category}/${e.name}`;
+        if (!isBackupAssetPath(key)) continue;
+        const file = path.join(assetDir, e.name);
+        const buf = await fs.readFile(file);
+        files[key] = { content: buf.toString("base64"), encoding: "base64" };
+      }
+    }
+  }
+
   return {
     app: "my-homepage",
     version: 2,
@@ -713,7 +798,10 @@ export async function writeAllConfigs(bundle) {
 
   const written = [];
   for (const [name, entry] of Object.entries(input)) {
-    if (!isBackupFile(name)) continue;
+    const isTopLevel = isBackupFile(name);
+    const isAsset = isBackupAssetPath(name);
+    if (!isTopLevel && !isAsset) continue;
+
     let buf;
     if (entry && typeof entry === "object" && "content" in entry) {
       buf =
@@ -723,7 +811,9 @@ export async function writeAllConfigs(bundle) {
     } else {
       continue;
     }
-    const file = path.join(CONF_DIR, name);
+
+    const file = path.join(CONF_DIR, ...name.split("/"));
+    await fs.mkdir(path.dirname(file), { recursive: true });
     try {
       const prev = await fs.readFile(file);
       await fs.writeFile(`${file}.bak`, prev);

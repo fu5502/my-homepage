@@ -100,22 +100,49 @@ describe("middleware", () => {
     expect(res).toEqual({ type: "next" });
   });
 
-  it("redirects to signin when auth is enabled and no token is present", async () => {
+  it("allows public wallpaper endpoint without auth while protecting private assets", async () => {
+    process.env.HOMEPAGE_AUTH_ENABLED = "true";
+    process.env.HOMEPAGE_AUTH_SECRET = "secret";
+
+    const middleware = await loadMiddleware();
+    const publicRes = await middleware(createReq("localhost:3000", "http://localhost:3000/api/public/wallpaper"));
+
+    expect(getToken).not.toHaveBeenCalled();
+    expect(NextResponse.next).toHaveBeenCalled();
+    expect(publicRes).toEqual({ type: "next" });
+
+    getToken.mockResolvedValueOnce(null);
+    const privateRes = await middleware(createReq("localhost:3000", "http://localhost:3000/api/assets/icons/test.png"));
+
+    expect(getToken).toHaveBeenCalled();
+    expect(privateRes.type).toBe("redirect");
+    expect(String(privateRes.url)).toContain("/auth/signin");
+  });
+
+  it("redirects to signin preserving callback path and query string", async () => {
     process.env.HOMEPAGE_AUTH_ENABLED = "true";
     process.env.HOMEPAGE_AUTH_SECRET = "secret";
 
     getToken.mockResolvedValueOnce(null);
 
     const middleware = await loadMiddleware();
-    const res = await middleware(createReq("localhost:3000", "http://localhost:3000/some"));
+    const res = await middleware(
+      createReq("localhost:3000", "http://localhost:3000/admin/quick-add?url=https%3A%2F%2Fexample.com&title=Demo"),
+    );
 
     expect(getToken).toHaveBeenCalledWith({
-      req: expect.objectContaining({ url: "http://localhost:3000/some" }),
+      req: expect.objectContaining({
+        url: "http://localhost:3000/admin/quick-add?url=https%3A%2F%2Fexample.com&title=Demo",
+      }),
       secret: "secret",
     });
     expect(NextResponse.redirect).toHaveBeenCalled();
     expect(res.type).toBe("redirect");
-    expect(String(res.url)).toContain("/auth/signin");
+    const redirectUrl = new URL(String(res.url));
+    expect(redirectUrl.pathname).toBe("/auth/signin");
+    expect(redirectUrl.searchParams.get("callbackUrl")).toBe(
+      "/admin/quick-add?url=https%3A%2F%2Fexample.com&title=Demo",
+    );
   });
 
   it("allows requests when auth is enabled and a token is present", async () => {

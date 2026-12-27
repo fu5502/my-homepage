@@ -529,4 +529,42 @@ describe("pages/index Home behavior", () => {
     const rightAligned = state.widgetCalls.filter((c) => c.style?.isRightAligned).map((c) => c.widget.type);
     expect(rightAligned).toEqual(["search"]);
   });
+
+  it("supports independent light/dark overlay opacity, pure-canvas disabled wallpaper, and nav rail", async () => {
+    state.servicesData = [{ name: "Services", services: [], groups: [] }];
+    state.bookmarksData = [{ name: "Bookmarks", bookmarks: [] }];
+
+    const { unmount } = await renderIndex({
+      initialSettings: {
+        title: "Homepage",
+        layout: {},
+        cardRadius: 16,
+        cardOpacity: 40,
+        background: { image: "/bg.jpg", lightOpacity: 80, darkOpacity: 30, blur: 8 },
+      },
+      settings: { title: "Homepage", layout: {} },
+      theme: "light",
+    });
+
+    expect(document.querySelector("#background")?.style.backgroundImage).toContain("0.2");
+    expect(document.querySelector("#page_wrapper")?.getAttribute("data-custom-radius")).toBe("true");
+    expect(document.querySelector("#page_wrapper")?.getAttribute("data-custom-card-opacity")).toBe("true");
+    expect(screen.getByRole("navigation", { name: "分组目录" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "全部折叠" }).length).toBeGreaterThanOrEqual(1);
+    unmount();
+
+    await renderIndex({
+      initialSettings: {
+        title: "Homepage",
+        layout: {},
+        showNavRail: false,
+        background: { image: "/bg.jpg", disabled: true },
+      },
+      settings: { title: "Homepage", layout: {}, showNavRail: false },
+      theme: "dark",
+    });
+
+    expect(document.querySelector("#background")).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "分组目录" })).toBeNull();
+  });
 });

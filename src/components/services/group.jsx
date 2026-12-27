@@ -2,8 +2,9 @@ import { Disclosure, Transition } from "@headlessui/react";
 import classNames from "classnames";
 import ResolvedIcon from "components/resolvedicon";
 import List from "components/services/list";
-import { useEffect, useRef } from "react";
+import { useContext, useEffect, useRef } from "react";
 import { MdKeyboardArrowDown } from "react-icons/md";
+import { CollapseContext } from "utils/contexts/collapse";
 
 import { columnMap } from "../../utils/layout/columns";
 
@@ -15,12 +16,23 @@ export default function ServicesGroup({
   useEqualHeights,
   groupsInitiallyCollapsed,
   isSubgroup,
+  groupAnchorId,
 }) {
   const panel = useRef();
+  const collapse = useContext(CollapseContext);
+  const groupKey = `service:${group.name}`;
+  const defaultCollapsed = Boolean(layout?.initiallyCollapsed ?? groupsInitiallyCollapsed);
+  const isCollapsed = isSubgroup ? defaultCollapsed : collapse.isGroupCollapsed(groupKey, defaultCollapsed);
+  const disclosureKey = isSubgroup ? "subgroup" : `v-${collapse.version}`;
 
   useEffect(() => {
-    if (layout?.initiallyCollapsed ?? groupsInitiallyCollapsed) panel.current.style.height = `0`;
-  }, [layout, groupsInitiallyCollapsed]);
+    if (!panel.current) return;
+    if (isCollapsed) {
+      panel.current.style.height = `0`;
+    } else if (panel.current.style.height === "0px") {
+      panel.current.style.height = "auto";
+    }
+  }, [isCollapsed]);
 
   let groupPadding = layout?.header === false ? "px-1" : "p-1 pb-0";
   if (isSubgroup) groupPadding = "";
@@ -28,19 +40,29 @@ export default function ServicesGroup({
   return (
     <div
       key={group.name}
+      id={!isSubgroup ? groupAnchorId : undefined}
+      data-group-anchor={!isSubgroup ? group.name : undefined}
       className={classNames(
-        "services-group flex-1",
+        "services-group flex-1 scroll-mt-6",
         layout?.style === "row" ? "basis-full" : "basis-full md:basis-1/2 lg:basis-1/3 xl:basis-1/4",
         layout?.style !== "row" && maxGroupColumns ? `3xl:basis-1/${maxGroupColumns}` : "",
         groupPadding,
         isSubgroup ? "subgroup" : "",
       )}
     >
-      <Disclosure defaultOpen={!(layout?.initiallyCollapsed ?? groupsInitiallyCollapsed)}>
+      <Disclosure key={disclosureKey} defaultOpen={!isCollapsed}>
         {({ open }) => (
           <>
             {layout?.header !== false && (
-              <Disclosure.Button disabled={disableCollapse} className="flex w-full select-none items-center group">
+              <Disclosure.Button
+                disabled={disableCollapse}
+                onClick={() => {
+                  if (!isSubgroup && !disableCollapse) {
+                    collapse.setGroupCollapsed(groupKey, open);
+                  }
+                }}
+                className="flex w-full select-none items-center group"
+              >
                 {layout?.icon && (
                   <div className="shrink-0 mr-2 w-7 h-7 service-group-icon">
                     <ResolvedIcon icon={layout.icon} />

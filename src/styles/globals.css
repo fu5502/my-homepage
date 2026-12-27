@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 @config '../../tailwind.config.js';
 
@@ -96,5 +96,24 @@ dialog ::-webkit-scrollbar {
 
 .service-container + .chart {
   margin-top: 2.5rem;
-  margin-bottom: .5rem;
+  margin-bottom: 0.5rem;
+}
+
+#page_wrapper[data-custom-radius="true"] .service-card,
+#page_wrapper[data-custom-radius="true"] .bookmark > a,
+#page_wrapper[data-custom-radius="true"] #tabs > ul,
+#page_wrapper[data-custom-radius="true"] #information-widgets.rounded-md {
+  border-radius: var(--card-radius);
+}
+
+#page_wrapper[data-custom-card-opacity="true"] .service-card,
+#page_wrapper[data-custom-card-opacity="true"] .bookmark > a,
+#page_wrapper[data-custom-card-opacity="true"] #tabs > ul {
+  background-color: rgb(var(--color-100) / var(--card-bg-opacity));
+}
+
+.dark #page_wrapper[data-custom-card-opacity="true"] .service-card,
+.dark #page_wrapper[data-custom-card-opacity="true"] .bookmark > a,
+.dark #page_wrapper[data-custom-card-opacity="true"] #tabs > ul {
+  background-color: rgb(var(--color-900) / var(--card-bg-opacity));
 }

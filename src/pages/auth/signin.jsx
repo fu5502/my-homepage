@@ -1,53 +1,51 @@
-import classNames from "classnames";
 import { getProviders, signIn } from "next-auth/react";
+import Head from "next/head";
 import { useRouter } from "next/router";
 import { useEffect, useMemo, useState } from "react";
-import { BiShieldQuarter } from "react-icons/bi";
+import { BiLockAlt, BiMoon, BiShieldQuarter, BiSun } from "react-icons/bi";
 
 import { getSettings } from "utils/config/config";
+import { getAppearanceProps, resolveBackgroundState } from "utils/styles/appearance";
 
-const PUBLIC_SIGN_IN_SETTINGS = ["theme", "color", "title", "background", "backgroundOpacity"];
+const PUBLIC_SIGN_IN_SETTINGS = [
+  "theme",
+  "color",
+  "title",
+  "background",
+  "backgroundOpacity",
+  "cardRadius",
+  "cardOpacity",
+];
 
 export default function SignIn({ providers, settings }) {
   const router = useRouter();
   const [password, setPassword] = useState("");
-  const theme = settings?.theme || "dark";
+  const [previewTheme, setPreviewTheme] = useState(settings?.theme || "dark");
   const color = settings?.color || "slate";
-  const title = settings?.title || "Homepage";
+  const title = settings?.title || "我的导航面板";
+
   const callbackUrl = useMemo(() => {
     const value = router.query?.callbackUrl;
-    return typeof value === "string" ? value : "/";
+    return typeof value === "string" && value.startsWith("/") ? value : "/";
   }, [router.query?.callbackUrl]);
   const error = router.query?.error;
 
-  let backgroundImage = "";
-  let opacity = settings?.backgroundOpacity ?? 0;
-  let backgroundBlur = false;
-  let backgroundSaturate = false;
-  let backgroundBrightness = false;
-
-  if (settings?.background) {
-    const bg = settings.background;
-    if (typeof bg === "object") {
-      backgroundImage = bg.image || "";
-      if (bg.opacity !== undefined) {
-        opacity = 1 - bg.opacity / 100;
-      }
-      backgroundBlur = bg.blur !== undefined;
-      backgroundSaturate = bg.saturate !== undefined;
-      backgroundBrightness = bg.brightness !== undefined;
-    } else {
-      backgroundImage = bg;
-    }
-  }
+  const { backgroundImage, opacity, backdropFilter } = useMemo(
+    () => resolveBackgroundState(settings, previewTheme, { forPublicSignIn: true }),
+    [settings, previewTheme],
+  );
+  const { style: appearanceStyle, dataAttrs: appearanceDataAttrs } = useMemo(
+    () => getAppearanceProps(settings),
+    [settings],
+  );
 
   useEffect(() => {
     const html = document.documentElement;
     const body = document.body;
 
     html.classList.remove("dark", "scheme-dark", "scheme-light");
-    html.classList.toggle("dark", theme === "dark");
-    html.classList.add(theme === "dark" ? "scheme-dark" : "scheme-light");
+    html.classList.toggle("dark", previewTheme === "dark");
+    html.classList.add(previewTheme === "dark" ? "scheme-dark" : "scheme-light");
 
     const desiredThemeClass = `theme-${color}`;
     const themeClassesToRemove = Array.from(html.classList).filter(
@@ -63,145 +61,161 @@ export default function SignIn({ providers, settings }) {
     body.style.backgroundImage = "";
     body.style.backgroundColor = "";
     body.style.backgroundAttachment = "";
-  }, [color, theme]);
+  }, [color, previewTheme]);
+
+  const cardRadiusStyle = appearanceStyle["--card-radius"]
+    ? { borderRadius: appearanceStyle["--card-radius"] }
+    : undefined;
+
+  const toggleTheme = () => setPreviewTheme((prev) => (prev === "dark" ? "light" : "dark"));
+
+  const renderBackdrop = () => (
+    <>
+      {backgroundImage ? (
+        <div
+          id="background"
+          aria-hidden="true"
+          className="fixed inset-0 z-0 bg-cover bg-center"
+          style={{
+            backgroundImage: `linear-gradient(rgb(var(--bg-color) / ${opacity}), rgb(var(--bg-color) / ${opacity})), url('${backgroundImage}')`,
+          }}
+        />
+      ) : (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-0 bg-gradient-to-br from-theme-100 via-theme-50 to-theme-200 dark:from-slate-950 dark:via-slate-900 dark:to-theme-950"
+        />
+      )}
+    </>
+  );
 
   if (!providers || Object.keys(providers).length === 0) {
     return (
       <>
-        {backgroundImage && (
-          <div
-            id="background"
-            aria-hidden="true"
-            style={{
-              backgroundImage: `linear-gradient(rgb(var(--bg-color) / ${opacity}), rgb(var(--bg-color) / ${opacity})), url('${backgroundImage}')`,
-            }}
-          />
-        )}
+        <Head>
+          <title>登录 · {title}</title>
+        </Head>
+        {renderBackdrop()}
         <main
-          className={classNames(
-            "relative flex min-h-screen items-center justify-center px-6 py-12",
-            backgroundBlur &&
-              `backdrop-blur${settings?.background?.blur?.length ? `-${settings.background.blur}` : ""}`,
-            backgroundSaturate && `backdrop-saturate-${settings.background.saturate}`,
-            backgroundBrightness && `backdrop-brightness-${settings.background.brightness}`,
-          )}
+          className="fixed inset-0 z-10 flex items-center justify-center px-6 py-12 overflow-auto"
+          style={backdropFilter ? { backdropFilter, WebkitBackdropFilter: backdropFilter } : undefined}
+          {...appearanceDataAttrs}
         >
-          <div className="relative w-full max-w-xl overflow-hidden rounded-3xl border border-white/40 bg-white/80 p-10 text-center shadow-2xl shadow-black/10 dark:border-white/10 dark:bg-slate-900/70">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-r from-theme-500/20 via-theme-500/5 to-transparent"
-            />
+          <div
+            style={cardRadiusStyle}
+            className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/50 bg-white/75 p-8 text-center shadow-2xl shadow-black/15 backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/75"
+          >
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-theme-500/15 text-theme-600 dark:text-theme-300">
               <BiShieldQuarter className="h-6 w-6" />
             </div>
-            <h1 className="mt-6 text-2xl font-semibold text-gray-900 dark:text-slate-100">
-              Authentication not configured
-            </h1>
-            <p className="mt-3 text-sm text-gray-600 dark:text-slate-400">OIDC is disabled or misconfigured.</p>
+            <h1 className="mt-5 text-xl font-semibold text-gray-900 dark:text-slate-100">未配置登录鉴权</h1>
+            <p className="mt-2 text-sm text-gray-600 dark:text-slate-400">
+              OIDC 或密码鉴权未启用或配置不完整，请检查环境变量。
+            </p>
           </div>
         </main>
       </>
     );
   }
 
-  const passwordProvider = providers
-    ? Object.values(providers).find((provider) => provider.type === "credentials")
-    : null;
+  const passwordProvider = Object.values(providers).find((provider) => provider.type === "credentials");
   const hasPasswordProvider = Boolean(passwordProvider);
 
   return (
     <>
-      {backgroundImage && (
+      <Head>
+        <title>登录 · {title}</title>
+      </Head>
+      {renderBackdrop()}
+      <main
+        className="fixed inset-0 z-10 flex items-center justify-center px-5 py-10 overflow-auto"
+        style={backdropFilter ? { backdropFilter, WebkitBackdropFilter: backdropFilter } : undefined}
+        {...appearanceDataAttrs}
+      >
         <div
-          id="background"
-          aria-hidden="true"
-          style={{
-            backgroundImage: `linear-gradient(rgb(var(--bg-color) / ${opacity}), rgb(var(--bg-color) / ${opacity})), url('${backgroundImage}')`,
-          }}
-        />
-      )}
-      <main className="relative flex min-h-screen items-center justify-center px-6 py-12">
-        <div
-          className={classNames(
-            "relative w-full max-w-4xl overflow-hidden rounded-3xl border border-white/50 bg-white/80 shadow-2xl shadow-black/10 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/70",
-            backgroundBlur &&
-              `backdrop-blur${settings?.background?.blur?.length ? `-${settings.background.blur}` : ""}`,
-            backgroundSaturate && `backdrop-saturate-${settings.background.saturate}`,
-            backgroundBrightness && `backdrop-brightness-${settings.background.brightness}`,
-          )}
+          style={cardRadiusStyle}
+          className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/55 bg-white/78 p-8 shadow-2xl shadow-black/15 backdrop-blur-xl dark:border-white/12 dark:bg-slate-900/72"
         >
-          <div className="grid gap-10 px-8 py-12 md:grid-cols-[1.2fr_1fr] md:px-12">
-            <section className="flex flex-col justify-between">
-              <div>
-                <div className="inline-flex items-center gap-2 rounded-full border border-theme-500/30 bg-theme-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-theme-600 dark:text-theme-300">
-                  Login Required
-                </div>
-                <h1 className="mt-6 text-3xl font-semibold text-gray-900 dark:text-slate-100">{title}</h1>
-                <p className="mt-3 text-sm text-gray-600 dark:text-slate-300">Login to view your dashboard.</p>
-              </div>
-            </section>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            title={previewTheme === "dark" ? "切换为浅色外观" : "切换为深色外观"}
+            aria-label={previewTheme === "dark" ? "切换为浅色外观" : "切换为深色外观"}
+            className="absolute right-5 top-5 flex h-9 w-9 items-center justify-center rounded-full border border-black/5 bg-white/60 text-gray-700 transition hover:bg-white dark:border-white/10 dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/20"
+          >
+            {previewTheme === "dark" ? <BiSun className="h-4 w-4" /> : <BiMoon className="h-4 w-4" />}
+          </button>
 
-            <section className="flex flex-col justify-center gap-6">
-              <div className="rounded-2xl border border-white/60 bg-white/70 p-6 shadow-lg shadow-black/5 dark:border-white/10 dark:bg-slate-900/70">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-slate-100">Sign in</h2>
-                <div className="mt-6 space-y-3">
-                  {hasPasswordProvider && (
-                    <form
-                      className="space-y-3"
-                      onSubmit={async (event) => {
-                        event.preventDefault();
-                        await signIn(passwordProvider?.id ?? "credentials", {
-                          redirect: true,
-                          callbackUrl,
-                          password,
-                        });
-                      }}
-                    >
-                      <label className="block text-sm font-medium text-gray-700 dark:text-slate-300">Password</label>
-                      <input
-                        type="password"
-                        name="password"
-                        value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                        autoComplete="current-password"
-                        className="w-full rounded-xl border border-slate-200 bg-white/90 px-4 py-3 text-sm text-gray-900 shadow-sm outline-none ring-0 transition focus:border-theme-500 focus:ring-2 focus:ring-theme-500/30 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-100"
-                        required
-                      />
-                      <button
-                        type="submit"
-                        className="group w-full rounded-xl bg-theme-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-theme-600/20 transition hover:-translate-y-0.5 hover:bg-theme-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-theme-500"
-                      >
-                        <span className="flex items-center justify-center gap-2">Sign in &rarr;</span>
-                      </button>
-                    </form>
-                  )}
-                  {!hasPasswordProvider &&
-                    Object.values(providers).map((provider) => (
-                      <button
-                        key={provider.id}
-                        type="button"
-                        onClick={() => signIn(provider.id, { callbackUrl })}
-                        className="group w-full rounded-xl bg-theme-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-theme-600/20 transition hover:-translate-y-0.5 hover:bg-theme-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-theme-500"
-                      >
-                        <span className="flex items-center justify-center gap-2">Login via {provider.name} &rarr;</span>
-                      </button>
-                    ))}
-                </div>
-                {hasPasswordProvider && error && (
-                  <p className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-200">
-                    Invalid password. Please try again.
-                  </p>
-                )}
-              </div>
-            </section>
+          <div className="flex flex-col items-center text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-theme-500/15 text-theme-600 dark:text-theme-300">
+              <BiLockAlt className="h-6 w-6" />
+            </div>
+            <span className="mt-4 inline-flex items-center rounded-full border border-theme-500/25 bg-theme-500/10 px-3 py-0.5 text-[11px] font-medium tracking-wider text-theme-700 dark:text-theme-300">
+              需要登录验证
+            </span>
+            <h1 className="mt-3 text-2xl font-semibold text-gray-900 dark:text-slate-100">{title}</h1>
+            <p className="mt-1.5 text-sm text-gray-600 dark:text-slate-400">请输入访问密码以进入仪表盘</p>
           </div>
+
+          <div className="mt-7 space-y-3">
+            {hasPasswordProvider && (
+              <form
+                className="space-y-4"
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  await signIn(passwordProvider?.id ?? "credentials", {
+                    redirect: true,
+                    callbackUrl,
+                    password,
+                  });
+                }}
+              >
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-gray-700 dark:text-slate-300">访问密码</label>
+                  <input
+                    type="password"
+                    name="password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    autoComplete="current-password"
+                    placeholder="请输入密码"
+                    className="w-full rounded-xl border border-gray-200/90 bg-white/90 px-4 py-3 text-base sm:text-sm text-gray-900 shadow-sm outline-none transition focus:border-theme-500 focus:ring-2 focus:ring-theme-500/25 dark:border-white/10 dark:bg-slate-950/60 dark:text-slate-100"
+                    required
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full rounded-xl bg-theme-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-theme-600/20 transition hover:bg-theme-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-theme-500"
+                >
+                  立即登录
+                </button>
+              </form>
+            )}
+            {!hasPasswordProvider &&
+              Object.values(providers).map((provider) => (
+                <button
+                  key={provider.id}
+                  type="button"
+                  onClick={() => signIn(provider.id, { callbackUrl })}
+                  className="w-full rounded-xl bg-theme-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-theme-600/20 transition hover:bg-theme-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-theme-500"
+                >
+                  使用 {provider.name} 登录
+                </button>
+              ))}
+          </div>
+
+          {hasPasswordProvider && error && (
+            <p className="mt-4 rounded-xl border border-red-200 bg-red-50/90 px-3 py-2 text-center text-xs text-red-700 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-200">
+              密码错误，请重新输入
+            </p>
+          )}
         </div>
       </main>
     </>
   );
 }
 
-export async function getServerSideProps(context) {
+export async function getServerSideProps() {
   const providers = await getProviders();
   const homepageSettings = getSettings();
   const settings = Object.fromEntries(

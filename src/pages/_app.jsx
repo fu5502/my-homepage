@@ -6,6 +6,7 @@ import "styles/globals.css";
 import "styles/manrope.css";
 import "styles/theme.css";
 import { SWRConfig } from "swr";
+import { CollapseProvider } from "utils/contexts/collapse";
 import { ColorProvider } from "utils/contexts/color";
 import { SettingsProvider } from "utils/contexts/settings";
 import { TabProvider } from "utils/contexts/tab";
@@ -93,9 +94,11 @@ function MyApp({ Component, pageProps }) {
         <ColorProvider>
           <ThemeProvider>
             <SettingsProvider>
-              <TabProvider>
-                <Component {...pageProps} />
-              </TabProvider>
+              <CollapseProvider>
+                <TabProvider>
+                  <Component {...pageProps} />
+                </TabProvider>
+              </CollapseProvider>
             </SettingsProvider>
           </ThemeProvider>
         </ColorProvider>

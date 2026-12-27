@@ -3,8 +3,9 @@ import classNames from "classnames";
 import List from "components/bookmarks/list";
 import ErrorBoundary from "components/errorboundry";
 import ResolvedIcon from "components/resolvedicon";
-import { useEffect, useRef } from "react";
+import { useContext, useEffect, useRef } from "react";
 import { MdKeyboardArrowDown } from "react-icons/md";
+import { CollapseContext } from "utils/contexts/collapse";
 
 export default function BookmarksGroup({
   bookmarks,
@@ -13,18 +14,30 @@ export default function BookmarksGroup({
   groupsInitiallyCollapsed,
   bookmarksStyle,
   maxGroupColumns,
+  groupAnchorId,
 }) {
   const panel = useRef();
+  const collapse = useContext(CollapseContext);
+  const groupKey = `bookmark:${bookmarks.name}`;
+  const defaultCollapsed = Boolean(layout?.initiallyCollapsed ?? groupsInitiallyCollapsed);
+  const isCollapsed = collapse.isGroupCollapsed(groupKey, defaultCollapsed);
 
   useEffect(() => {
-    if (layout?.initiallyCollapsed ?? groupsInitiallyCollapsed) panel.current.style.height = `0`;
-  }, [layout, groupsInitiallyCollapsed]);
+    if (!panel.current) return;
+    if (isCollapsed) {
+      panel.current.style.height = `0`;
+    } else if (panel.current.style.height === "0px") {
+      panel.current.style.height = "auto";
+    }
+  }, [isCollapsed]);
 
   return (
     <div
       key={bookmarks.name}
+      id={groupAnchorId}
+      data-group-anchor={bookmarks.name}
       className={classNames(
-        "bookmark-group flex-1 overflow-hidden",
+        "bookmark-group flex-1 overflow-hidden scroll-mt-6",
         layout?.style === "row" ? "basis-full" : "basis-full md:basis-1/4 lg:basis-1/5 xl:basis-1/6",
         layout?.style !== "row" && maxGroupColumns && parseInt(maxGroupColumns, 10) > 6
           ? `3xl:basis-1/${maxGroupColumns}`
@@ -32,11 +45,19 @@ export default function BookmarksGroup({
         layout?.header === false ? "px-1" : "p-1 pb-0",
       )}
     >
-      <Disclosure defaultOpen={!(layout?.initiallyCollapsed ?? groupsInitiallyCollapsed)}>
+      <Disclosure key={`v-${collapse.version}`} defaultOpen={!isCollapsed}>
         {({ open }) => (
           <>
             {layout?.header !== false && (
-              <Disclosure.Button disabled={disableCollapse} className="flex w-full select-none items-center group">
+              <Disclosure.Button
+                disabled={disableCollapse}
+                onClick={() => {
+                  if (!disableCollapse) {
+                    collapse.setGroupCollapsed(groupKey, open);
+                  }
+                }}
+                className="flex w-full select-none items-center group"
+              >
                 {layout?.icon && (
                   <div className="shrink-0 mr-2 w-7 h-7 bookmark-group-icon">
                     <ResolvedIcon icon={layout.icon} />

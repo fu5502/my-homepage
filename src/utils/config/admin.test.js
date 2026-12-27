@@ -22,7 +22,15 @@ vi.mock("utils/config/config", () => ({
   default: config.default,
 }));
 
-import { reorderBookmarks, reorderServices, updateBookmark, updateService } from "./admin";
+import {
+  importBookmarksBatch,
+  readAllConfigs,
+  reorderBookmarks,
+  reorderServices,
+  updateBookmark,
+  updateService,
+  writeAllConfigs,
+} from "./admin";
 
 describe("utils/config/admin", () => {
   beforeEach(() => {
@@ -254,6 +262,70 @@ describe("utils/config/admin", () => {
 
       const mediaGroup = updatedModel.find((g) => g.name === "Media");
       expect(mediaGroup.services.map((s) => s.name)).toEqual(["Emby", "Plex", "Jellyfin"]);
+    });
+  });
+
+  describe("importBookmarksBatch and asset backups", () => {
+    it("appends imported bookmarks atomically and suffixes duplicate names", async () => {
+      const initialYaml = `
+---
+- Dev:
+    - GitHub:
+        - href: https://github.com
+`;
+      fs.readFile.mockResolvedValue(initialYaml);
+      fs.writeFile.mockResolvedValue();
+      fs.rename.mockResolvedValue();
+
+      const res = await importBookmarksBatch([
+        { group: "Dev", name: "GitHub", href: "https://github.com/explore", abbr: "GH" },
+        { group: "Media", name: "Jellyfin", href: "http://192.168.1.2:8096", abbr: "JF" },
+      ]);
+
+      expect(res.added).toBe(2);
+      expect(res.model.find((g) => g.name === "Dev").bookmarks.map((b) => b.name)).toEqual(["GitHub", "GitHub (2)"]);
+      expect(res.model.find((g) => g.name === "Media").bookmarks[0].name).toBe("Jellyfin");
+      expect(fs.rename).toHaveBeenCalledTimes(1);
+    });
+
+    it("includes assets in backup when requested and restores them safely", async () => {
+      fs.readdir.mockImplementation(async (dir) => {
+        const d = String(dir).replace(/\\/g, "/");
+        if (d === "/conf") return [{ name: "settings.yaml", isFile: () => true }];
+        if (d.endsWith("/assets/icons")) return [{ name: "gh.png", isFile: () => true }];
+        if (d.endsWith("/assets/wallpapers")) return [{ name: "bg.jpg", isFile: () => true }];
+        return [];
+      });
+      fs.readFile.mockImplementation(async (file) => {
+        const f = String(file).replace(/\\/g, "/");
+        if (f.endsWith("settings.yaml")) return Buffer.from("title: Test\n");
+        if (f.endsWith("gh.png")) return Buffer.from("icon-bytes");
+        if (f.endsWith("bg.jpg")) return Buffer.from("wall-bytes");
+        throw Object.assign(new Error("missing"), { code: "ENOENT" });
+      });
+
+      const withAssets = await readAllConfigs({ includeAssets: true });
+      expect(Object.keys(withAssets.files).sort()).toEqual([
+        "assets/icons/gh.png",
+        "assets/wallpapers/bg.jpg",
+        "settings.yaml",
+      ]);
+
+      const withoutAssets = await readAllConfigs({ includeAssets: false });
+      expect(Object.keys(withoutAssets.files)).toEqual(["settings.yaml"]);
+
+      fs.mkdir = vi.fn().mockResolvedValue();
+      fs.writeFile.mockResolvedValue();
+      fs.rename.mockResolvedValue();
+      const restored = await writeAllConfigs({
+        files: {
+          "settings.yaml": { content: "title: Restored\n", encoding: "utf8" },
+          "assets/icons/gh.png": { content: Buffer.from("icon-bytes").toString("base64"), encoding: "base64" },
+          "assets/icons/../evil.png": { content: "bad", encoding: "utf8" },
+          "assets/other/nope.png": { content: "bad", encoding: "utf8" },
+        },
+      });
+      expect(restored.written).toEqual(["settings.yaml", "assets/icons/gh.png"]);
     });
   });
 });
