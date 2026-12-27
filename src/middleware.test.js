@@ -158,6 +158,24 @@ describe("middleware", () => {
     expect(res).toEqual({ type: "next" });
   });
 
+  it("passes secureCookie: true to getToken when HOMEPAGE_EXTERNAL_URL uses https", async () => {
+    process.env.HOMEPAGE_AUTH_ENABLED = "true";
+    process.env.HOMEPAGE_AUTH_SECRET = "secret";
+    process.env.HOMEPAGE_EXTERNAL_URL = "https://home.example.com";
+
+    getToken.mockResolvedValueOnce({ sub: "user" });
+
+    const middleware = await loadMiddleware();
+    const res = await middleware(createReq("localhost:3000", "http://localhost:3000/"));
+
+    expect(getToken).toHaveBeenCalledWith({
+      req: expect.objectContaining({ url: "http://localhost:3000/" }),
+      secret: "secret",
+      secureCookie: true,
+    });
+    expect(res).toEqual({ type: "next" });
+  });
+
   it("delegates MCP authorization to the API handler", async () => {
     process.env.HOMEPAGE_AUTH_ENABLED = "true";
     process.env.HOMEPAGE_AUTH_SECRET = "secret";

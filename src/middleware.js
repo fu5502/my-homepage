@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 
 const authEnabled = Boolean(process.env.HOMEPAGE_AUTH_ENABLED);
 const authSecret = process.env.NEXTAUTH_SECRET || process.env.HOMEPAGE_AUTH_SECRET;
+const authExternalUrl = process.env.NEXTAUTH_URL || process.env.HOMEPAGE_EXTERNAL_URL;
+const useSecureCookie = Boolean(authExternalUrl?.startsWith("https://"));
 
 export async function middleware(req) {
   // Check the Host header, if HOMEPAGE_ALLOWED_HOSTS is set
@@ -28,7 +30,9 @@ export async function middleware(req) {
       return NextResponse.next();
     }
 
-    const token = await getToken({ req, secret: authSecret });
+    const token = await getToken(
+      useSecureCookie ? { req, secret: authSecret, secureCookie: true } : { req, secret: authSecret },
+    );
     if (!token) {
       const callbackPath = `${parsedUrl.pathname}${parsedUrl.search}` || "/";
       const signInUrl = new URL("/auth/signin", req.url);

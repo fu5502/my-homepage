@@ -1,10 +1,18 @@
 // @vitest-environment jsdom
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-const { getSettingsMock } = vi.hoisted(() => ({
+const { getSettingsMock, routerMock, getProvidersMock, signInMock } = vi.hoisted(() => ({
   getSettingsMock: vi.fn(),
+  routerMock: { query: {} },
+  getProvidersMock: vi.fn(),
+  signInMock: vi.fn(),
+}));
+
+vi.mock("next-auth/react", () => ({
+  getProviders: getProvidersMock,
+  signIn: signInMock,
 }));
 
 vi.mock("utils/config/config", () => ({
@@ -12,12 +20,9 @@ vi.mock("utils/config/config", () => ({
 }));
 
 vi.mock("next/router", () => ({
-  useRouter: () => ({
-    query: {},
-  }),
+  useRouter: () => routerMock,
 }));
 
-import { getProviders } from "next-auth/react";
 import SignInPage, { getServerSideProps } from "pages/auth/signin";
 
 describe("pages/auth/signin", () => {
@@ -87,8 +92,54 @@ describe("pages/auth/signin", () => {
     expect(document.querySelector("main")?.style.backdropFilter).toBe("blur(12px)");
   });
 
+  it("signs in on the current origin using relative callbackUrl and displays inline error on failure", async () => {
+    const assignMock = vi.fn();
+    const originalLocation = window.location;
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...originalLocation, assign: assignMock },
+    });
+
+    try {
+      routerMock.query = { callbackUrl: "/admin" };
+      signInMock.mockResolvedValueOnce({ ok: true, error: null, url: "https://external.example/admin" });
+
+      render(
+        <SignInPage
+          providers={{
+            credentials: { id: "credentials", name: "Password", type: "credentials" },
+          }}
+          settings={{ theme: "dark", color: "slate", title: "My NAS" }}
+        />,
+      );
+
+      fireEvent.change(screen.getByPlaceholderText("请输入密码"), { target: { value: "secret" } });
+      fireEvent.click(screen.getByRole("button", { name: "立即登录" }));
+
+      await waitFor(() => {
+        expect(signInMock).toHaveBeenCalledWith("credentials", {
+          redirect: false,
+          callbackUrl: "/admin",
+          password: "secret",
+        });
+        expect(assignMock).toHaveBeenCalledWith("/admin");
+      });
+
+      signInMock.mockResolvedValueOnce({ ok: false, error: "CredentialsSignin" });
+      fireEvent.click(screen.getByRole("button", { name: "立即登录" }));
+
+      expect(await screen.findByText("密码错误，请重新输入")).toBeInTheDocument();
+    } finally {
+      routerMock.query = {};
+      Object.defineProperty(window, "location", {
+        configurable: true,
+        value: originalLocation,
+      });
+    }
+  });
+
   it("getServerSideProps returns providers and only public sign-in settings", async () => {
-    getProviders.mockResolvedValueOnce({ foo: { id: "foo", name: "Foo" } });
+    getProvidersMock.mockResolvedValueOnce({ foo: { id: "foo", name: "Foo" } });
     getSettingsMock.mockReturnValueOnce({
       theme: "dark",
       color: "slate",
@@ -106,7 +157,7 @@ describe("pages/auth/signin", () => {
 
     const res = await getServerSideProps({});
 
-    expect(getProviders).toHaveBeenCalled();
+    expect(getProvidersMock).toHaveBeenCalled();
     expect(getSettingsMock).toHaveBeenCalled();
     expect(res).toEqual({
       props: {

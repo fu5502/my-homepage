@@ -20,13 +20,15 @@ const PUBLIC_SIGN_IN_SETTINGS = [
 export default function SignIn({ providers, settings }) {
   const router = useRouter();
   const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(false);
   const [previewTheme, setPreviewTheme] = useState(settings?.theme || "dark");
   const color = settings?.color || "slate";
   const title = settings?.title || "我的导航面板";
 
   const callbackUrl = useMemo(() => {
     const value = router.query?.callbackUrl;
-    return typeof value === "string" && value.startsWith("/") ? value : "/";
+    return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") ? value : "/";
   }, [router.query?.callbackUrl]);
   const error = router.query?.error;
 
@@ -163,11 +165,24 @@ export default function SignIn({ providers, settings }) {
                 className="space-y-4"
                 onSubmit={async (event) => {
                   event.preventDefault();
-                  await signIn(passwordProvider?.id ?? "credentials", {
-                    redirect: true,
-                    callbackUrl,
-                    password,
-                  });
+                  setSubmitting(true);
+                  setSubmitError(false);
+                  try {
+                    const result = await signIn(passwordProvider?.id ?? "credentials", {
+                      redirect: false,
+                      callbackUrl,
+                      password,
+                    });
+                    if (result?.ok && !result?.error) {
+                      window.location.assign(callbackUrl);
+                    } else {
+                      setSubmitError(true);
+                    }
+                  } catch {
+                    setSubmitError(true);
+                  } finally {
+                    setSubmitting(false);
+                  }
                 }}
               >
                 <div>
@@ -185,9 +200,10 @@ export default function SignIn({ providers, settings }) {
                 </div>
                 <button
                   type="submit"
-                  className="w-full rounded-xl bg-theme-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-theme-600/20 transition hover:bg-theme-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-theme-500"
+                  disabled={submitting}
+                  className="w-full rounded-xl bg-theme-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-theme-600/20 transition hover:bg-theme-500 disabled:opacity-60 disabled:cursor-wait focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-theme-500"
                 >
-                  立即登录
+                  {submitting ? "登录中…" : "立即登录"}
                 </button>
               </form>
             )}
@@ -204,7 +220,7 @@ export default function SignIn({ providers, settings }) {
               ))}
           </div>
 
-          {hasPasswordProvider && error && (
+          {hasPasswordProvider && (error || submitError) && (
             <p className="mt-4 rounded-xl border border-red-200 bg-red-50/90 px-3 py-2 text-center text-xs text-red-700 dark:border-red-800/60 dark:bg-red-950/50 dark:text-red-200">
               密码错误，请重新输入
             </p>

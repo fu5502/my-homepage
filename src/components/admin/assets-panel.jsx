@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BiCheckCircle, BiErrorCircle, BiImage, BiLock, BiTrash, BiUpload } from "react-icons/bi";
+import { BiImage, BiLock, BiTrash, BiUpload } from "react-icons/bi";
+
+import { ADMIN_CLS, BentoCard, ConfirmButton, NoticeBanner } from "./ui";
 
 function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
@@ -17,42 +19,7 @@ function readFileAsBase64(file) {
   });
 }
 
-function InlineConfirm({ label, hint, confirmText = "确认", onConfirm, className }) {
-  const [armed, setArmed] = useState(false);
-  useEffect(() => {
-    if (!armed) return undefined;
-    const t = setTimeout(() => setArmed(false), 4000);
-    return () => clearTimeout(t);
-  }, [armed]);
-
-  if (!armed) {
-    return (
-      <button type="button" className={className} onClick={() => setArmed(true)}>
-        {label}
-      </button>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1.5 text-xs">
-      {hint && <span className="opacity-70">{hint}</span>}
-      <button
-        type="button"
-        className="px-2 py-0.5 rounded bg-red-500 text-white hover:bg-red-600"
-        onClick={() => {
-          setArmed(false);
-          onConfirm();
-        }}
-      >
-        {confirmText}
-      </button>
-      <button type="button" className="opacity-60 hover:opacity-100" onClick={() => setArmed(false)}>
-        取消
-      </button>
-    </span>
-  );
-}
-
-export default function AssetsPanel() {
+export default function AssetsPanel({ onDataChanged }) {
   const [category, setCategory] = useState("icons");
   const [items, setItems] = useState([]);
   const [filter, setFilter] = useState("all");
@@ -117,7 +84,10 @@ export default function AssetsPanel() {
 
     e.target.value = "";
     setUploading(false);
-    if (successCount > 0) setNotice(`已上传 ${successCount} 个文件`);
+    if (successCount > 0) {
+      setNotice(`已上传 ${successCount} 个文件`);
+      onDataChanged?.();
+    }
     if (errors.length > 0) setError(errors.join("；"));
     await load(category);
   };
@@ -134,6 +104,7 @@ export default function AssetsPanel() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "删除失败");
       setNotice(`已删除 ${filename}`);
+      onDataChanged?.();
       await load(category);
     } catch (e) {
       setError(e.message);
@@ -152,6 +123,7 @@ export default function AssetsPanel() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "清理失败");
       setNotice(`已清理 ${data.deleted?.length || 0} 个未使用素材（保留 ${data.skippedInUse || 0} 个使用中素材）`);
+      onDataChanged?.();
       await load(category);
     } catch (e) {
       setError(e.message);
@@ -176,7 +148,6 @@ export default function AssetsPanel() {
         background: {
           ...prevBg,
           image: url,
-          disabled: false,
         },
       };
       delete nextPayload.background.disabled;
@@ -209,38 +180,20 @@ export default function AssetsPanel() {
     });
   }, [items, filter, keyword]);
 
-  const card = "p-4 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow";
-
   return (
-    <div className="space-y-6">
-      <p className="text-sm opacity-60">
-        集中管理保存在 <code>config/assets/</code>{" "}
-        下的本地图标与壁纸。使用中的素材自动锁定防误删，可随时一键清理未使用文件。
-      </p>
+    <div className="space-y-4">
+      <NoticeBanner error={error} notice={notice} />
 
-      {error && (
-        <div className="flex items-center gap-2 rounded-lg bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 px-3 py-2 text-sm">
-          <BiErrorCircle className="shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
-      {notice && (
-        <div className="flex items-center gap-2 rounded-lg bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-300 px-3 py-2 text-sm">
-          <BiCheckCircle className="shrink-0" />
-          <span>{notice}</span>
-        </div>
-      )}
-
-      <div className={card}>
+      <BentoCard className="p-4 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex gap-2">
+          <div className={`inline-flex rounded-xl p-1 gap-1 ${ADMIN_CLS.subSurface}`}>
             <button
               type="button"
               onClick={() => setCategory("icons")}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium ${
+              className={`px-3.5 py-1.5 rounded-lg text-[12px] font-medium transition-colors ${
                 category === "icons"
-                  ? "bg-theme-500 text-white"
-                  : "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200"
+                  ? "bg-[#292524] text-[#FAF9F6] dark:bg-[#F5F5F4] dark:text-[#1C1917]"
+                  : "text-[#57534E] dark:text-[#A8A29E]"
               }`}
             >
               图标素材
@@ -248,10 +201,10 @@ export default function AssetsPanel() {
             <button
               type="button"
               onClick={() => setCategory("wallpapers")}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium ${
+              className={`px-3.5 py-1.5 rounded-lg text-[12px] font-medium transition-colors ${
                 category === "wallpapers"
-                  ? "bg-theme-500 text-white"
-                  : "bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200"
+                  ? "bg-[#292524] text-[#FAF9F6] dark:bg-[#F5F5F4] dark:text-[#1C1917]"
+                  : "text-[#57534E] dark:text-[#A8A29E]"
               }`}
             >
               背景壁纸
@@ -259,8 +212,9 @@ export default function AssetsPanel() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="cursor-pointer px-3 py-1.5 rounded-lg bg-theme-500 text-white text-sm hover:bg-theme-600 inline-flex items-center gap-1">
-              <BiUpload /> {uploading ? "上传中…" : category === "icons" ? "上传图标" : "上传壁纸"}
+            <label className={`${ADMIN_CLS.btnAccent} cursor-pointer`}>
+              <BiUpload className="w-3.5 h-3.5" />{" "}
+              {uploading ? "上传中…" : category === "icons" ? "上传图标" : "上传壁纸"}
               <input
                 type="file"
                 accept="image/*,.svg,.ico"
@@ -271,22 +225,22 @@ export default function AssetsPanel() {
               />
             </label>
             {unusedCount > 0 && (
-              <InlineConfirm
+              <ConfirmButton
                 label={
                   <span className="inline-flex items-center gap-1">
-                    <BiTrash /> 清理未使用 ({unusedCount})
+                    <BiTrash className="w-3.5 h-3.5" /> 清理未使用 ({unusedCount})
                   </span>
                 }
                 hint="删除全部未使用素材？"
                 confirmText="确认清理"
-                className="px-3 py-1.5 rounded-lg border border-red-300 dark:border-red-700 text-red-600 dark:text-red-300 text-sm hover:bg-red-50 dark:hover:bg-red-900/20"
+                className="h-9 px-3 rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50/70 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 text-[12px] font-medium hover:bg-rose-100 dark:hover:bg-rose-950/50"
                 onConfirm={cleanupUnused}
               />
             )}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 mt-4">
+        <div className="flex flex-wrap items-center gap-2">
           {[
             ["all", `全部 (${items.length})`],
             ["used", `使用中 (${usedCount})`],
@@ -296,44 +250,46 @@ export default function AssetsPanel() {
               key={key}
               type="button"
               onClick={() => setFilter(key)}
-              className={`px-2.5 py-1 rounded text-xs ${
+              className={`px-3 py-1 rounded-full text-[11.5px] font-medium transition-colors ${
                 filter === key
-                  ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900"
-                  : "bg-gray-100 dark:bg-gray-700 opacity-80"
+                  ? "bg-[#292524] text-[#FAF9F6] dark:bg-[#F5F5F4] dark:text-[#1C1917]"
+                  : "bg-[#FAF9F6] dark:bg-[#24211D] border border-[#E4E0D8] dark:border-[#35302A] text-[#57534E] dark:text-[#A8A29E]"
               }`}
             >
               {label}
             </button>
           ))}
           <input
-            className="flex-1 min-w-[180px] rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 text-xs py-1.5"
+            className={`${ADMIN_CLS.input} h-8 flex-1 min-w-[200px] text-[12px]`}
             placeholder="按文件名或关联条目搜索…"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
           />
         </div>
-      </div>
+      </BentoCard>
 
       {loading ? (
-        <p className="text-sm opacity-60">加载中…</p>
+        <BentoCard className="p-8 text-center text-sm opacity-60">加载素材库中…</BentoCard>
       ) : filteredItems.length === 0 ? (
-        <div className={`${card} text-center py-10 opacity-60 text-sm`}>
+        <BentoCard className={`p-10 text-center text-[13px] ${ADMIN_CLS.muted}`}>
           <BiImage className="w-8 h-8 mx-auto mb-2 opacity-50" />
           暂无符合条件的{category === "icons" ? "图标" : "壁纸"}素材
-        </div>
+        </BentoCard>
       ) : (
         <div
           className={
             category === "wallpapers"
               ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
-              : "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"
+              : "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5"
           }
         >
           {filteredItems.map((item) => (
-            <div key={item.filename} className={`${card} flex flex-col gap-2.5`}>
+            <BentoCard key={item.filename} className="p-3 flex flex-col gap-2.5">
               <div
-                className={`relative rounded-lg overflow-hidden bg-gray-100 dark:bg-gray-900/70 flex items-center justify-center ${
-                  category === "wallpapers" ? "h-36" : "h-24"
+                className={`relative rounded-xl overflow-hidden flex items-center justify-center border border-[#ECE9E1] dark:border-[#2A2622] ${
+                  category === "wallpapers"
+                    ? "h-36 bg-[#F2EFE9] dark:bg-[#141210]"
+                    : "h-24 bg-[#FAF9F6] dark:bg-slate-200/90"
                 }`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -353,13 +309,13 @@ export default function AssetsPanel() {
               </div>
 
               <div className="min-w-0">
-                <div className="text-xs font-medium truncate" title={item.filename}>
+                <div className="text-[12px] font-medium truncate" title={item.filename}>
                   {item.filename}
                 </div>
-                <div className="text-[11px] opacity-55">{formatBytes(item.size)}</div>
+                <div className={`font-mono text-[10.5px] ${ADMIN_CLS.muted}`}>{formatBytes(item.size)}</div>
                 {item.usedBy?.length > 0 && (
                   <div
-                    className="text-[10px] text-emerald-700 dark:text-emerald-300 mt-1 line-clamp-2"
+                    className="text-[10.5px] text-emerald-700 dark:text-emerald-300 mt-1 line-clamp-2"
                     title={item.usedBy.join("\n")}
                   >
                     {item.usedBy.join("、")}
@@ -367,12 +323,12 @@ export default function AssetsPanel() {
                 )}
               </div>
 
-              <div className="mt-auto flex items-center justify-between gap-2 pt-1 border-t border-gray-100 dark:border-gray-700">
+              <div className={`mt-auto flex items-center justify-between gap-2 pt-2 border-t ${ADMIN_CLS.divider}`}>
                 {category === "wallpapers" ? (
                   <button
                     type="button"
                     onClick={() => setAsWallpaper(item.url, item.filename)}
-                    className="text-xs text-theme-600 dark:text-theme-400 hover:underline"
+                    className="text-[11.5px] font-medium text-[#A85000] dark:text-amber-400 hover:underline"
                   >
                     设为当前壁纸
                   </button>
@@ -382,30 +338,26 @@ export default function AssetsPanel() {
                     onClick={() =>
                       navigator.clipboard?.writeText(item.url).then(() => setNotice(`已复制路径：${item.url}`))
                     }
-                    className="text-xs text-theme-600 dark:text-theme-400 hover:underline"
+                    className="text-[11.5px] font-medium text-[#A85000] dark:text-amber-400 hover:underline"
                   >
                     复制路径
                   </button>
                 )}
 
                 {item.inUse ? (
-                  <span className="text-[11px] opacity-40 inline-flex items-center gap-0.5" title="使用中不可删除">
+                  <span className={`text-[11px] inline-flex items-center gap-0.5 opacity-60 ${ADMIN_CLS.muted}`}>
                     <BiLock /> 已锁定
                   </span>
                 ) : (
-                  <InlineConfirm
-                    label={
-                      <span className="inline-flex items-center gap-0.5">
-                        <BiTrash /> 删除
-                      </span>
-                    }
+                  <ConfirmButton
+                    label="删除"
                     confirmText="删除"
-                    className="text-xs text-red-500 hover:underline"
+                    className={ADMIN_CLS.btnRowDanger}
                     onConfirm={() => deleteSingle(item.filename)}
                   />
                 )}
               </div>
-            </div>
+            </BentoCard>
           ))}
         </div>
       )}

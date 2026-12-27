@@ -442,6 +442,9 @@ function Home({ initialSettings }) {
     settings.bookmarksStyle,
   ]);
 
+  const hasNavRail =
+    settings.showNavRail !== false && !visibleGroupsMeta.waiting && visibleGroupsMeta.navGroups.length >= 2;
+
   return (
     <>
       <Head>
@@ -479,6 +482,7 @@ function Home({ initialSettings }) {
       <div
         className={classNames(
           settings.fullWidth ? "" : "container",
+          hasNavRail && "xl:pl-10",
           "relative m-auto flex flex-col justify-start z-10 h-full min-h-screen",
         )}
       >

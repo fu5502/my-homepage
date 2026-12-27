@@ -254,7 +254,7 @@ export default function QuickAddPage() {
             <label className="block text-xs mb-1">图标</label>
             <div className="flex items-center gap-2">
               {previewSrc && (
-                <div className="w-9 h-9 rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-100 dark:bg-gray-900 flex items-center justify-center shrink-0 overflow-hidden">
+                <div className="w-9 h-9 rounded-lg border border-gray-200 dark:border-gray-600 bg-gray-100 dark:bg-slate-200/90 flex items-center justify-center shrink-0 overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={previewSrc} alt="preview" className="w-6 h-6 object-contain" />
                 </div>

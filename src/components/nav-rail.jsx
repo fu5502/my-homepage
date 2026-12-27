@@ -1,16 +1,23 @@
 import classNames from "classnames";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { BiCollapseVertical, BiExpandVertical } from "react-icons/bi";
 
 export default function NavRail({ groups = [], disableCollapse = false, allCollapsed = false, onToggleCollapseAll }) {
+  const [mounted, setMounted] = useState(false);
   const [activeId, setActiveId] = useState(groups[0]?.anchorId || "");
 
   useEffect(() => {
-    if (groups.length < 2 || typeof IntersectionObserver === "undefined") return undefined;
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mounted || groups.length < 2 || typeof IntersectionObserver === "undefined") return undefined;
 
     const elements = groups.map((g) => document.getElementById(g.anchorId)).filter(Boolean);
     if (elements.length === 0) return undefined;
 
+    const scrollRoot = document.getElementById("inner_wrapper") || null;
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries
@@ -21,6 +28,7 @@ export default function NavRail({ groups = [], disableCollapse = false, allColla
         }
       },
       {
+        root: scrollRoot,
         rootMargin: "-15% 0px -65% 0px",
         threshold: [0, 0.25, 0.5],
       },
@@ -28,9 +36,9 @@ export default function NavRail({ groups = [], disableCollapse = false, allColla
 
     elements.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [groups]);
+  }, [mounted, groups]);
 
-  if (!groups || groups.length < 2) return null;
+  if (!mounted || !groups || groups.length < 2 || typeof document === "undefined") return null;
 
   const scrollToGroup = (anchorId) => {
     setActiveId(anchorId);
@@ -40,10 +48,10 @@ export default function NavRail({ groups = [], disableCollapse = false, allColla
     }
   };
 
-  return (
+  const rail = (
     <nav
       aria-label="分组目录"
-      className="group/rail hidden xl:flex fixed left-3 top-1/2 -translate-y-1/2 z-30 flex-col gap-1 p-2 rounded-2xl border border-theme-300/30 dark:border-white/10 bg-white/55 dark:bg-theme-900/55 backdrop-blur-md shadow-lg shadow-theme-900/10 dark:shadow-black/30 max-h-[75vh] overflow-y-auto transition-all"
+      className="group/rail hidden xl:flex fixed left-2 top-1/2 -translate-y-1/2 z-40 flex-col gap-1 p-1.5 rounded-2xl border border-theme-300/30 dark:border-white/10 bg-white/55 dark:bg-theme-900/55 backdrop-blur-md shadow-lg shadow-theme-900/10 dark:shadow-black/30 max-h-[75vh] overflow-y-auto opacity-80 hover:opacity-100 transition-all"
     >
       {!disableCollapse && onToggleCollapseAll && (
         <button
@@ -91,4 +99,6 @@ export default function NavRail({ groups = [], disableCollapse = false, allColla
       })}
     </nav>
   );
+
+  return createPortal(rail, document.body);
 }
