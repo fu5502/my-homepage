@@ -201,8 +201,8 @@ function Index({ initialSettings, fallback }) {
 
 const headerStyles = {
   boxed:
-    "m-5 mb-0 sm:m-9 sm:mb-0 rounded-md shadow-md shadow-theme-900/10 dark:shadow-theme-900/20 bg-theme-100/20 dark:bg-white/5 p-3",
-  underlined: "m-5 mb-0 sm:m-9 sm:mb-1 border-b-2 pb-4 border-theme-800 dark:border-theme-200/50",
+    "m-5 mb-0 sm:m-9 sm:mb-0 rounded-xl dark:rounded-md liquid-glass-pill dark:shadow-md dark:shadow-theme-900/20 dark:bg-white/5 p-3",
+  underlined: "m-5 mb-0 sm:m-9 sm:mb-1 border-b pb-4 border-white/55 dark:border-b-2 dark:border-theme-200/50",
   clean: "m-5 mb-0 sm:m-9 sm:mb-0",
   boxedWidgets: "m-5 mb-0 sm:m-9 sm:mb-0 sm:mt-1",
 };
@@ -354,7 +354,7 @@ function Home({ initialSettings }) {
           <div key="tabs" id="tabs" className="m-5 sm:m-9 sm:mt-4 sm:mb-0">
             <ul
               className={classNames(
-                "sm:flex rounded-md bg-theme-100/20 dark:bg-white/5",
+                "sm:flex rounded-xl dark:rounded-md liquid-glass-pill dark:bg-white/5",
                 settings.cardBlur !== undefined &&
                   `backdrop-blur${settings.cardBlur.length ? "-" : ""}${settings.cardBlur}`,
               )}
@@ -640,6 +640,8 @@ export default function Wrapper({ initialSettings, fallback }) {
           aria-hidden="true"
           style={{
             backgroundImage: `linear-gradient(rgb(var(--bg-color) / ${opacity}), rgb(var(--bg-color) / ${opacity})), url('${backgroundImage}')`,
+            ...(backdropFilter ? { filter: backdropFilter } : {}),
+            ...(backdropFilter && backdropFilter.includes("blur(") ? { transform: "scale(1.06)" } : {}),
           }}
         />
       )}
@@ -649,12 +651,7 @@ export default function Wrapper({ initialSettings, fallback }) {
         style={Object.keys(appearanceStyle).length ? appearanceStyle : undefined}
         {...appearanceDataAttrs}
       >
-        <div
-          id="inner_wrapper"
-          tabIndex="-1"
-          style={backdropFilter ? { backdropFilter, WebkitBackdropFilter: backdropFilter } : undefined}
-          className="w-full h-full overflow-auto"
-        >
+        <div id="inner_wrapper" tabIndex="-1" className="w-full h-full overflow-auto">
           <Index initialSettings={initialSettings} fallback={fallback} />
         </div>
       </div>

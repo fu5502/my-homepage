@@ -63,7 +63,7 @@ export default function BookmarksGroup({
                     <ResolvedIcon icon={layout.icon} />
                   </div>
                 )}
-                <h2 className="text-theme-800 dark:text-theme-300 text-xl font-medium bookmark-group-name">
+                <h2 className="text-theme-900 dark:text-theme-300 text-xl font-semibold dark:font-medium drop-shadow-[0_1px_2px_rgba(255,255,255,0.65)] dark:drop-shadow-none bookmark-group-name">
                   {bookmarks.name}
                 </h2>
                 <MdKeyboardArrowDown

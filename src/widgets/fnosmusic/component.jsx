@@ -53,7 +53,7 @@ export default function Component({ service }) {
       )}
 
       {enableNowPlaying && nowPlaying && (
-        <div className="relative mt-1 flex w-full items-center justify-between rounded-md bg-theme-200/50 px-2 py-1 text-xs text-theme-700 dark:bg-theme-900/30 dark:text-theme-200">
+        <div className="relative mt-1 flex w-full items-center justify-between rounded-md bg-white/25 border border-white/55 px-2 py-1 text-xs text-slate-900 dark:border-transparent dark:bg-theme-900/30 dark:text-theme-200">
           <div className="flex min-w-0 items-center gap-1.5 overflow-hidden">
             <BsMusicNoteBeamed className="shrink-0 animate-pulse text-theme-500" />
             <span className="truncate font-medium" title={nowPlaying.title}>

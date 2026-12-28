@@ -37,7 +37,7 @@ export default function Block({ value, highlightValue, label, field, title, comp
   return (
     <div
       className={classNames(
-        "bg-theme-200/50 dark:bg-theme-900/20 rounded-sm m-1 flex flex-col items-center justify-center text-center p-1",
+        "dark:bg-theme-900/20 rounded-none dark:rounded-sm m-0 dark:m-1 flex flex-col items-center justify-center text-center px-1 py-1 dark:p-1",
         compact ? "flex-[1.6]" : "flex-1",
         value === undefined ? "animate-pulse" : "",
         highlightClass,
@@ -47,11 +47,19 @@ export default function Block({ value, highlightValue, label, field, title, comp
       data-highlight-source={highlight?.source}
       title={title}
     >
-      <div className={classNames("font-thin", compact ? "text-[10px] leading-5 whitespace-nowrap" : "text-sm")}>
+      <div
+        className={classNames(
+          "font-semibold text-slate-900 dark:text-inherit dark:font-thin tabular-nums",
+          compact ? "text-[10px] leading-5 whitespace-nowrap" : "text-sm",
+        )}
+      >
         {value === undefined || value === null ? "-" : value}
       </div>
       <div
-        className={classNames("font-bold text-xs uppercase", applyToValueOnly && "text-theme-700 dark:text-theme-200")}
+        className={classNames(
+          "font-medium dark:font-bold text-[10.5px] leading-tight dark:text-xs dark:leading-normal text-slate-700/85 dark:text-inherit uppercase mt-0.5 dark:mt-0",
+          applyToValueOnly && "text-theme-700 dark:text-theme-200",
+        )}
       >
         {t(label)}
       </div>

@@ -1,6 +1,7 @@
 export default function WidgetIcon({ icon, size = "s", pulse = false }) {
   const Icon = icon;
-  let additionalClasses = "information-widget-icon text-theme-800 dark:text-theme-200 ";
+  let additionalClasses =
+    "information-widget-icon text-theme-900 dark:text-theme-200 drop-shadow-[0_1px_1px_rgba(255,255,255,0.55)] dark:drop-shadow-none ";
 
   switch (size) {
     case "m":

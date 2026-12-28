@@ -190,7 +190,7 @@ export default function CardContextMenu({ serviceGroups = [], bookmarkGroups = [
       aria-label="卡片快捷菜单"
       style={{ left: `${coords.left}px`, top: `${coords.top}px` }}
       onContextMenu={(e) => e.preventDefault()}
-      className="fixed z-[110] w-[232px] rounded-2xl border border-slate-200/80 dark:border-white/12 bg-white/88 dark:bg-slate-900/88 backdrop-blur-xl shadow-2xl shadow-black/20 p-1.5 select-none"
+      className="fixed z-[110] w-[232px] rounded-2xl liquid-glass-pill dark:border-white/12 dark:bg-slate-900/88 dark:backdrop-blur-xl dark:shadow-2xl dark:shadow-black/20 p-1.5 select-none"
     >
       {/* Header */}
       <div className="px-2.5 py-2 mb-1 flex items-center gap-2.5 border-b border-slate-200/70 dark:border-white/10">
@@ -251,7 +251,7 @@ export default function CardContextMenu({ serviceGroups = [], bookmarkGroups = [
             aria-label="选择目标分组"
             className={`absolute top-0 ${
               flipSubmenu ? "right-full mr-1" : "left-full ml-1"
-            } w-[188px] max-h-64 overflow-y-auto rounded-2xl border border-slate-200/80 dark:border-white/12 bg-white/92 dark:bg-slate-900/92 backdrop-blur-xl shadow-2xl shadow-black/20 p-1.5`}
+            } w-[188px] max-h-64 overflow-y-auto rounded-2xl liquid-glass-pill dark:border-white/12 dark:bg-slate-900/92 dark:backdrop-blur-xl dark:shadow-2xl dark:shadow-black/20 p-1.5`}
           >
             {groups.map((g) => {
               const isCurrent = g.name === groupName;

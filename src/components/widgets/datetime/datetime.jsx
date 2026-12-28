@@ -34,7 +34,9 @@ export default function DateTime({ options }) {
     <Container options={options} additionalClassNames="information-widget-datetime">
       <Raw>
         <div className="flex flex-row items-center grow justify-end">
-          <span className={`text-theme-800 dark:text-theme-200 tabular-nums ${textSizes[textSize || "lg"]}`}>
+          <span
+            className={`text-theme-900 dark:text-theme-200 drop-shadow-[0_1px_1px_rgba(255,255,255,0.55)] dark:drop-shadow-none tabular-nums ${textSizes[textSize || "lg"]}`}
+          >
             {date}
           </span>
         </div>

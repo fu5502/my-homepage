@@ -284,9 +284,10 @@ describe("pages/index Wrapper", () => {
     expect(document.documentElement.classList.contains("theme-slate")).toBe(false);
 
     expect(document.querySelector("#background")).toBeTruthy();
-    expect(document.querySelector("#inner_wrapper")?.style.backdropFilter).toContain("blur");
-    expect(document.querySelector("#inner_wrapper")?.style.backdropFilter).toContain("saturate(150%)");
-    expect(document.querySelector("#inner_wrapper")?.style.backdropFilter).toContain("brightness(125%)");
+    expect(document.querySelector("#background")?.style.filter).toContain("blur");
+    expect(document.querySelector("#background")?.style.filter).toContain("saturate(150%)");
+    expect(document.querySelector("#background")?.style.filter).toContain("brightness(125%)");
+    expect(document.querySelector("#inner_wrapper")?.style.backdropFilter || "").toBe("");
   });
 
   it("supports legacy string backgrounds in settings", async () => {

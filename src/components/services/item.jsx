@@ -59,7 +59,7 @@ export default function Item({ service, groupName, useEqualHeights }) {
         className={classNames(
           settings.cardBlur !== undefined && `backdrop-blur${settings.cardBlur.length ? "-" : ""}${settings.cardBlur}`,
           useEqualHeights && "h-[calc(100%-0.5rem)]",
-          "transition-all mb-2 p-1 rounded-md font-medium text-theme-700 dark:text-theme-200 dark:hover:text-theme-300 shadow-md shadow-theme-900/10 dark:shadow-theme-900/20 bg-theme-100/20 hover:bg-theme-300/20 dark:bg-white/5 dark:hover:bg-white/10 relative overflow-clip service-card",
+          "transition-all mb-2 p-1 rounded-xl dark:rounded-md font-medium text-slate-900 dark:text-theme-200 dark:hover:text-theme-300 dark:shadow-md dark:shadow-theme-900/20 dark:bg-white/5 dark:hover:bg-white/10 relative overflow-clip service-card",
         )}
       >
         <div className="flex select-none z-0 service-title">
@@ -87,18 +87,18 @@ export default function Item({ service, groupName, useEqualHeights }) {
               rel="noreferrer"
               className="flex-1 flex items-center justify-between rounded-r-md service-title-text"
             >
-              <div className="flex-1 px-2 py-2 text-sm text-left z-10 service-name">
+              <div className="flex-1 px-2 py-2 text-sm font-semibold dark:font-medium text-left z-10 service-name">
                 {service.name}
-                <p className="text-theme-500 dark:text-theme-300 text-xs font-light service-description">
+                <p className="text-slate-700/85 dark:text-theme-300 text-xs font-normal dark:font-light service-description">
                   {service.description}
                 </p>
               </div>
             </a>
           ) : (
             <div className="flex-1 flex items-center justify-between rounded-r-md service-title-text">
-              <div className="flex-1 px-2 py-2 text-sm text-left z-10 service-name">
+              <div className="flex-1 px-2 py-2 text-sm font-semibold dark:font-medium text-left z-10 service-name">
                 {service.name}
-                <p className="text-theme-500 dark:text-theme-300 text-xs font-light service-description">
+                <p className="text-slate-700/85 dark:text-theme-300 text-xs font-normal dark:font-light service-description">
                   {service.description}
                 </p>
               </div>

@@ -169,13 +169,12 @@ export default function Search({ options }) {
             <ComboboxInput
               type="text"
               className="
-              overflow-hidden w-full h-full rounded-md
-              text-xs text-theme-900 dark:text-white
-              placeholder-theme-900 dark:placeholder-white/80
-              bg-white/50 dark:bg-white/10
-              focus:ring-theme-500 dark:focus:ring-white/50
-              focus:border-theme-500 dark:focus:border-white/50
-              border border-theme-300 dark:border-theme-200/50"
+              overflow-hidden w-full h-full rounded-full dark:rounded-md
+              text-xs text-slate-900 dark:text-white
+              placeholder-slate-600/80 dark:placeholder-white/80
+              liquid-glass-pill pl-3.5 pr-11 focus:outline-none
+              dark:bg-white/10 dark:focus:bg-white/15
+              dark:border-theme-200/50 dark:focus:ring-white/50 dark:focus:border-white/50"
               placeholder={t("search.placeholder")}
               onChange={(event) => {
                 setQuery(event.target.value);
@@ -199,9 +198,10 @@ export default function Search({ options }) {
               <div>
                 <ListboxButton
                   className="
-                  absolute right-0.5 bottom-0.5 rounded-r-md px-4 py-2
+                  absolute right-1 bottom-1 rounded-full px-3 py-1.5
+                  dark:right-0.5 dark:bottom-0.5 dark:rounded-none dark:rounded-r-md dark:px-4 dark:py-2
                   text-white font-medium text-sm
-                  bg-theme-600/40 dark:bg-white/10
+                  bg-blue-600/85 hover:bg-blue-600 dark:bg-white/10 dark:hover:bg-white/20
                   focus:ring-theme-500 dark:focus:ring-white/50"
                 >
                   <selectedProvider.icon className="text-white w-3 h-3" />

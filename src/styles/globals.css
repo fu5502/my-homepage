@@ -99,6 +99,123 @@ dialog ::-webkit-scrollbar {
   margin-bottom: 0.5rem;
 }
 
+/* Light Mode: Apple iOS 26/27 Liquid Glass optical surface system (dark mode untouched) */
+.light .service-card {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.48) 0%,
+    rgba(255, 255, 255, 0.22) 52%,
+    rgba(255, 255, 255, 0.34) 100%
+  );
+  backdrop-filter: blur(18px) saturate(195%) brightness(1.06);
+  -webkit-backdrop-filter: blur(18px) saturate(195%) brightness(1.06);
+  border: 1px solid rgba(255, 255, 255, 0.44);
+  border-top-color: rgba(255, 255, 255, 0.88);
+  border-left-color: rgba(255, 255, 255, 0.74);
+  border-radius: 14px;
+  box-shadow:
+    0 8px 26px -6px rgba(15, 23, 42, 0.1),
+    0 2px 6px -1px rgba(15, 23, 42, 0.04),
+    inset 0 1px 1px rgba(255, 255, 255, 0.86),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.24);
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.42);
+}
+
+.light .service-card:hover {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.34) 52%,
+    rgba(255, 255, 255, 0.46) 100%
+  );
+  border-top-color: rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 12px 32px -6px rgba(15, 23, 42, 0.14),
+    0 3px 8px -2px rgba(15, 23, 42, 0.06),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.34);
+}
+
+.light .bookmark > a {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(255, 255, 255, 0.19) 52%,
+    rgba(255, 255, 255, 0.31) 100%
+  );
+  backdrop-filter: blur(18px) saturate(195%) brightness(1.06);
+  -webkit-backdrop-filter: blur(18px) saturate(195%) brightness(1.06);
+  border: 1px solid rgba(255, 255, 255, 0.44);
+  border-top-color: rgba(255, 255, 255, 0.88);
+  border-left-color: rgba(255, 255, 255, 0.74);
+  border-radius: 12px;
+  box-shadow:
+    0 8px 24px -6px rgba(15, 23, 42, 0.09),
+    0 2px 6px -1px rgba(15, 23, 42, 0.04),
+    inset 0 1px 1px rgba(255, 255, 255, 0.86),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.24);
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.42);
+}
+
+.light .bookmark > a:hover {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.6) 0%,
+    rgba(255, 255, 255, 0.32) 52%,
+    rgba(255, 255, 255, 0.44) 100%
+  );
+  border-top-color: rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 12px 30px -6px rgba(15, 23, 42, 0.13),
+    0 3px 8px -2px rgba(15, 23, 42, 0.06),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.34);
+}
+
+.light .bookmark > a .bookmark-icon {
+  background: rgba(255, 255, 255, 0.22);
+  border-right: 1px solid rgba(255, 255, 255, 0.48);
+}
+
+.light .bookmark.grid > a .bookmark-icon {
+  background: transparent;
+  border-right: 0;
+}
+
+.light .service-container {
+  border-top: 1px solid rgba(255, 255, 255, 0.52);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+
+.light .service-block:not([data-highlight-level]) {
+  background-color: transparent;
+  border-color: transparent;
+  border-radius: 0;
+}
+
+.light .service-container .service-block + .service-block {
+  border-left: 1px solid rgba(255, 255, 255, 0.46);
+}
+
+.light .liquid-glass-pill {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(255, 255, 255, 0.28) 55%,
+    rgba(255, 255, 255, 0.4) 100%
+  );
+  backdrop-filter: blur(22px) saturate(195%) brightness(1.06);
+  -webkit-backdrop-filter: blur(22px) saturate(195%) brightness(1.06);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-top-color: rgba(255, 255, 255, 0.9);
+  border-left-color: rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 10px 30px -6px rgba(15, 23, 42, 0.11),
+    inset 0 1px 1px rgba(255, 255, 255, 0.88),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.26);
+}
+
 #page_wrapper[data-custom-radius="true"] .service-card,
 #page_wrapper[data-custom-radius="true"] .bookmark > a,
 #page_wrapper[data-custom-radius="true"] #tabs > ul,
@@ -109,7 +226,11 @@ dialog ::-webkit-scrollbar {
 #page_wrapper[data-custom-card-opacity="true"] .service-card,
 #page_wrapper[data-custom-card-opacity="true"] .bookmark > a,
 #page_wrapper[data-custom-card-opacity="true"] #tabs > ul {
-  background-color: rgb(var(--color-100) / var(--card-bg-opacity));
+  background: linear-gradient(
+    135deg,
+    rgb(255 255 255 / var(--card-bg-opacity)),
+    rgb(255 255 255 / calc(var(--card-bg-opacity) * 0.55))
+  );
 }
 
 .dark #page_wrapper[data-custom-card-opacity="true"] .service-card,

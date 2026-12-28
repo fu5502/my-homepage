@@ -51,7 +51,7 @@ export default function NavRail({ groups = [], disableCollapse = false, allColla
   const rail = (
     <nav
       aria-label="分组目录"
-      className="group/rail hidden xl:flex fixed left-2 top-1/2 -translate-y-1/2 z-40 flex-col gap-1 p-1.5 rounded-2xl border border-theme-300/30 dark:border-white/10 bg-white/55 dark:bg-theme-900/55 backdrop-blur-md shadow-lg shadow-theme-900/10 dark:shadow-black/30 max-h-[75vh] overflow-y-auto opacity-80 hover:opacity-100 transition-all"
+      className="group/rail hidden xl:flex fixed left-2 top-1/2 -translate-y-1/2 z-40 flex-col gap-1 p-1.5 rounded-2xl liquid-glass-pill dark:border-white/10 dark:bg-theme-900/55 dark:shadow-lg dark:shadow-black/30 max-h-[75vh] overflow-y-auto opacity-95 hover:opacity-100 transition-all"
     >
       {!disableCollapse && onToggleCollapseAll && (
         <button
@@ -83,14 +83,16 @@ export default function NavRail({ groups = [], disableCollapse = false, allColla
             className={classNames(
               "flex items-center gap-2 px-1.5 py-1.5 rounded-xl text-left text-xs transition-all",
               isActive
-                ? "text-theme-900 dark:text-white bg-theme-300/40 dark:bg-white/15 font-medium"
-                : "text-theme-600 dark:text-theme-300 hover:bg-theme-300/20 dark:hover:bg-white/10",
+                ? "text-slate-900 dark:text-white bg-white/45 dark:bg-white/15 font-medium"
+                : "text-theme-700 dark:text-theme-300 hover:bg-white/30 dark:hover:bg-white/10",
             )}
           >
             <span
               className={classNames(
                 "w-2 h-2 rounded-full shrink-0 transition-transform",
-                isActive ? "bg-theme-600 dark:bg-theme-300 scale-125" : "bg-theme-400/70 dark:bg-theme-500/70",
+                isActive
+                  ? "bg-blue-600 dark:bg-theme-300 ring-2 ring-white/80 dark:ring-0 scale-110"
+                  : "bg-theme-500/45 dark:bg-theme-500/70",
               )}
             />
             <span className="hidden group-hover/rail:inline max-w-[140px] truncate pr-1">{g.name}</span>
