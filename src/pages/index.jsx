@@ -202,7 +202,7 @@ function Index({ initialSettings, fallback }) {
 const headerStyles = {
   boxed:
     "m-5 mb-0 sm:m-9 sm:mb-0 rounded-xl dark:rounded-md liquid-glass-pill dark:shadow-md dark:shadow-theme-900/20 dark:bg-white/5 p-3",
-  underlined: "m-5 mb-0 sm:m-9 sm:mb-1 border-b pb-4 border-white/55 dark:border-b-2 dark:border-theme-200/50",
+  underlined: "m-5 mb-0 sm:m-9 sm:mb-1 border-b pb-4 border-slate-900/[0.09] dark:border-b-2 dark:border-theme-200/50",
   clean: "m-5 mb-0 sm:m-9 sm:mb-0",
   boxedWidgets: "m-5 mb-0 sm:m-9 sm:mb-0 sm:mt-1",
 };
@@ -635,15 +635,18 @@ export default function Wrapper({ initialSettings, fallback }) {
   return (
     <>
       {backgroundImage && (
-        <div
-          id="background"
-          aria-hidden="true"
-          style={{
-            backgroundImage: `linear-gradient(rgb(var(--bg-color) / ${opacity}), rgb(var(--bg-color) / ${opacity})), url('${backgroundImage}')`,
-            ...(backdropFilter ? { filter: backdropFilter } : {}),
-            ...(backdropFilter && backdropFilter.includes("blur(") ? { transform: "scale(1.06)" } : {}),
-          }}
-        />
+        <>
+          <div
+            id="background"
+            aria-hidden="true"
+            style={{
+              backgroundImage: `linear-gradient(rgb(var(--bg-color) / ${opacity}), rgb(var(--bg-color) / ${opacity})), url('${backgroundImage}')`,
+              ...(backdropFilter ? { filter: backdropFilter } : {}),
+              ...(backdropFilter && backdropFilter.includes("blur(") ? { transform: "scale(1.06)" } : {}),
+            }}
+          />
+          <div id="light_atmosphere" aria-hidden="true" />
+        </>
       )}
       <div
         id="page_wrapper"

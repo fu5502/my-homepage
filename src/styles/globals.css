@@ -99,93 +99,127 @@ dialog ::-webkit-scrollbar {
   margin-bottom: 0.5rem;
 }
 
-/* Light Mode: Apple iOS 26/27 Liquid Glass optical surface system (dark mode untouched) */
+/* Light Mode: Liquid Glass visual style with Dark Mode's exact compact height & horizontal layout */
+#light_atmosphere {
+  display: none;
+}
+
+.light #light_atmosphere {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 55% at 15% 15%, rgba(255, 224, 242, 0.52) 0%, transparent 70%),
+    radial-gradient(ellipse 68% 55% at 85% 18%, rgba(205, 242, 255, 0.54) 0%, transparent 72%),
+    radial-gradient(ellipse 60% 50% at 52% 65%, rgba(232, 224, 255, 0.42) 0%, transparent 74%),
+    linear-gradient(135deg, rgba(236, 246, 255, 0.44) 0%, rgba(244, 238, 255, 0.36) 50%, rgba(255, 238, 248, 0.44) 100%);
+  mix-blend-mode: screen;
+}
+
+/* Soft-border Liquid Glass base surfaces (preserving Dark Mode p-1 padding & compact height) */
 .light .service-card {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.48) 0%,
-    rgba(255, 255, 255, 0.22) 52%,
-    rgba(255, 255, 255, 0.34) 100%
-  );
-  backdrop-filter: blur(18px) saturate(195%) brightness(1.06);
-  -webkit-backdrop-filter: blur(18px) saturate(195%) brightness(1.06);
-  border: 1px solid rgba(255, 255, 255, 0.44);
-  border-top-color: rgba(255, 255, 255, 0.88);
-  border-left-color: rgba(255, 255, 255, 0.74);
-  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.3) 100%);
+  backdrop-filter: blur(24px) saturate(190%) brightness(1.04);
+  -webkit-backdrop-filter: blur(24px) saturate(190%) brightness(1.04);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  border-top-color: rgba(255, 255, 255, 0.62);
+  border-radius: 12px;
   box-shadow:
-    0 8px 26px -6px rgba(15, 23, 42, 0.1),
-    0 2px 6px -1px rgba(15, 23, 42, 0.04),
-    inset 0 1px 1px rgba(255, 255, 255, 0.86),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.24);
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.42);
+    0 8px 28px -8px rgba(38, 56, 112, 0.09),
+    0 2px 6px -2px rgba(15, 23, 42, 0.04),
+    inset 0 1px 2px rgba(255, 255, 255, 0.55);
+  text-shadow: none;
 }
 
 .light .service-card:hover {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.62) 0%,
-    rgba(255, 255, 255, 0.34) 52%,
-    rgba(255, 255, 255, 0.46) 100%
-  );
-  border-top-color: rgba(255, 255, 255, 0.96);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.44) 100%);
+  border-color: rgba(255, 255, 255, 0.52);
+  border-top-color: rgba(255, 255, 255, 0.78);
   box-shadow:
-    0 12px 32px -6px rgba(15, 23, 42, 0.14),
-    0 3px 8px -2px rgba(15, 23, 42, 0.06),
-    inset 0 1px 1.5px rgba(255, 255, 255, 0.95),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.34);
+    0 12px 30px -8px rgba(37, 99, 235, 0.12),
+    inset 0 1px 3px rgba(255, 255, 255, 0.72);
 }
 
-.light .bookmark > a {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.44) 0%,
-    rgba(255, 255, 255, 0.19) 52%,
-    rgba(255, 255, 255, 0.31) 100%
-  );
-  backdrop-filter: blur(18px) saturate(195%) brightness(1.06);
-  -webkit-backdrop-filter: blur(18px) saturate(195%) brightness(1.06);
-  border: 1px solid rgba(255, 255, 255, 0.44);
-  border-top-color: rgba(255, 255, 255, 0.88);
-  border-left-color: rgba(255, 255, 255, 0.74);
-  border-radius: 12px;
+.light .service-card:not(:has(.service-container)):not(:has(details)) {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.28) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-top-color: rgba(255, 255, 255, 0.54);
   box-shadow:
-    0 8px 24px -6px rgba(15, 23, 42, 0.09),
-    0 2px 6px -1px rgba(15, 23, 42, 0.04),
-    inset 0 1px 1px rgba(255, 255, 255, 0.86),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.24);
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.42);
+    0 6px 20px -6px rgba(38, 56, 112, 0.065),
+    inset 0 1px 2px rgba(255, 255, 255, 0.42);
 }
 
-.light .bookmark > a:hover {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.6) 0%,
-    rgba(255, 255, 255, 0.32) 52%,
-    rgba(255, 255, 255, 0.44) 100%
-  );
-  border-top-color: rgba(255, 255, 255, 0.96);
+.light .service-card:not(:has(.service-container)):not(:has(details)):hover {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.44) 100%);
+  border-color: rgba(255, 255, 255, 0.48);
+  border-top-color: rgba(255, 255, 255, 0.72);
   box-shadow:
-    0 12px 30px -6px rgba(15, 23, 42, 0.13),
-    0 3px 8px -2px rgba(15, 23, 42, 0.06),
-    inset 0 1px 1.5px rgba(255, 255, 255, 0.95),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.34);
+    0 10px 26px -6px rgba(37, 99, 235, 0.11),
+    inset 0 1px 3px rgba(255, 255, 255, 0.65);
 }
 
-.light .bookmark > a .bookmark-icon {
-  background: rgba(255, 255, 255, 0.22);
-  border-right: 1px solid rgba(255, 255, 255, 0.48);
+.light .liquid-glass-pill {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.64) 0%, rgba(255, 255, 255, 0.36) 100%);
+  backdrop-filter: blur(26px) saturate(195%) brightness(1.04);
+  -webkit-backdrop-filter: blur(26px) saturate(195%) brightness(1.04);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-top-color: rgba(255, 255, 255, 0.66);
+  box-shadow:
+    0 8px 26px -8px rgba(36, 52, 108, 0.1),
+    inset 0 1px 2px rgba(255, 255, 255, 0.6);
 }
 
-.light .bookmark.grid > a .bookmark-icon {
-  background: transparent;
-  border-right: 0;
+/* Compact floating glass header pills (no full-width divider line) */
+.light #information-widgets {
+  border-bottom: 0;
+  padding-bottom: 4px;
 }
 
+.light #widgets-wrap,
+.light #information-widgets-right {
+  align-items: center;
+  gap: 8px;
+}
+
+.light #widgets-wrap > .widget-container,
+.light #information-widgets-right > .widget-container:not(.information-widget-search) {
+  border-radius: 9999px;
+  padding: 4px 12px;
+  white-space: nowrap;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.34) 100%);
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  border-top-color: rgba(255, 255, 255, 0.62);
+  box-shadow:
+    0 6px 22px -6px rgba(36, 52, 108, 0.08),
+    inset 0 1px 2px rgba(255, 255, 255, 0.56);
+}
+
+/* Compact inset rounded-full status pills */
+.light .service-card:has(.service-container) .service-tags:not(.gap-0) {
+  top: 4px;
+  right: 6px;
+  margin-right: 0;
+  gap: 4px;
+}
+
+.light .service-tags:not(.gap-0) .ping-status,
+.light .service-tags:not(.gap-0) .site-monitor-status,
+.light .service-tags:not(.gap-0) .docker-status,
+.light .service-tags:not(.gap-0) .k8s-status,
+.light .service-tags:not(.gap-0) .proxmoxstatus {
+  border-radius: 9999px;
+  padding: 1px 6px;
+}
+
+/* Monitoring cards: Dark Mode's exact 1-row horizontal flex layout with delicate glass hairlines */
 .light .service-container {
-  border-top: 1px solid rgba(255, 255, 255, 0.52);
-  margin-top: 4px;
-  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.48);
+  margin-top: 2px;
+  padding-top: 2px;
 }
 
 .light .service-block:not([data-highlight-level]) {
@@ -195,25 +229,40 @@ dialog ::-webkit-scrollbar {
 }
 
 .light .service-container .service-block + .service-block {
-  border-left: 1px solid rgba(255, 255, 255, 0.46);
+  border-left: 1px solid rgba(255, 255, 255, 0.42);
 }
 
-.light .liquid-glass-pill {
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.56) 0%,
-    rgba(255, 255, 255, 0.28) 55%,
-    rgba(255, 255, 255, 0.4) 100%
-  );
-  backdrop-filter: blur(22px) saturate(195%) brightness(1.06);
-  -webkit-backdrop-filter: blur(22px) saturate(195%) brightness(1.06);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-top-color: rgba(255, 255, 255, 0.9);
-  border-left-color: rgba(255, 255, 255, 0.78);
+/* Bookmark rows: Dark Mode's exact compact single-line horizontal layout & height */
+.light .bookmark > a {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.54) 0%, rgba(255, 255, 255, 0.28) 100%);
+  backdrop-filter: blur(24px) saturate(190%) brightness(1.04);
+  -webkit-backdrop-filter: blur(24px) saturate(190%) brightness(1.04);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-top-color: rgba(255, 255, 255, 0.58);
+  border-radius: 10px;
   box-shadow:
-    0 10px 30px -6px rgba(15, 23, 42, 0.11),
-    inset 0 1px 1px rgba(255, 255, 255, 0.88),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.26);
+    0 6px 20px -6px rgba(38, 56, 112, 0.065),
+    inset 0 1px 2px rgba(255, 255, 255, 0.44);
+  text-shadow: none;
+}
+
+.light .bookmark > a:hover {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.44) 100%);
+  border-color: rgba(255, 255, 255, 0.48);
+  border-top-color: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 10px 26px -6px rgba(37, 99, 235, 0.11),
+    inset 0 1px 3px rgba(255, 255, 255, 0.65);
+}
+
+.light .bookmark:not(.grid) > a .bookmark-icon {
+  background: rgba(255, 255, 255, 0.24);
+  border-right: 1px solid rgba(255, 255, 255, 0.42);
+}
+
+.light .bookmark.grid > a .bookmark-icon {
+  background: transparent;
+  border: 0;
 }
 
 #page_wrapper[data-custom-radius="true"] .service-card,

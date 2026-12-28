@@ -201,7 +201,7 @@ export default function Search({ options }) {
                   absolute right-1 bottom-1 rounded-full px-3 py-1.5
                   dark:right-0.5 dark:bottom-0.5 dark:rounded-none dark:rounded-r-md dark:px-4 dark:py-2
                   text-white font-medium text-sm
-                  bg-blue-600/85 hover:bg-blue-600 dark:bg-white/10 dark:hover:bg-white/20
+                  bg-blue-600/90 hover:bg-blue-600 dark:bg-white/10 dark:hover:bg-white/20
                   focus:ring-theme-500 dark:focus:ring-white/50"
                 >
                   <selectedProvider.icon className="text-white w-3 h-3" />

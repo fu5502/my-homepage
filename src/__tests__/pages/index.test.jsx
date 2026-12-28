@@ -284,6 +284,7 @@ describe("pages/index Wrapper", () => {
     expect(document.documentElement.classList.contains("theme-slate")).toBe(false);
 
     expect(document.querySelector("#background")).toBeTruthy();
+    expect(document.querySelector("#light_atmosphere")).toBeTruthy();
     expect(document.querySelector("#background")?.style.filter).toContain("blur");
     expect(document.querySelector("#background")?.style.filter).toContain("saturate(150%)");
     expect(document.querySelector("#background")?.style.filter).toContain("brightness(125%)");
@@ -567,6 +568,7 @@ describe("pages/index Home behavior", () => {
     });
 
     expect(document.querySelector("#background")).toBeNull();
+    expect(document.querySelector("#light_atmosphere")).toBeNull();
     expect(screen.queryByRole("navigation", { name: "分组目录" })).toBeNull();
   });
 });

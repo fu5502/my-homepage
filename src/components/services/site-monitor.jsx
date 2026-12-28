@@ -9,26 +9,23 @@ export default function SiteMonitor({ groupName, serviceName, style }) {
 
   let colorClass = "text-slate-600 dark:text-white/40 dark:opacity-20";
   let dotColorClass = "bg-black/20 dark:bg-white/40 opacity-20";
-  let backgroundClass =
-    "bg-white/40 border-x border-b border-white/60 dark:border-0 dark:bg-theme-900/50 px-1.5 py-0.5";
+  let backgroundClass = "bg-slate-900/[0.06] dark:bg-theme-900/50 px-1.5 py-0.5";
   let statusTitle = t("siteMonitor.http_status");
   let statusText = "";
 
   if (error || (data && data.error)) {
-    colorClass = "text-rose-900 dark:text-rose-500";
+    colorClass = "text-rose-800 dark:text-rose-500";
     dotColorClass = "bg-rose-500";
-    backgroundClass =
-      "bg-rose-100/70 border-x border-b border-rose-300/60 dark:border-0 dark:bg-theme-900/50 px-1.5 py-0.5";
+    backgroundClass = "bg-rose-500/15 dark:bg-theme-900/50 px-1.5 py-0.5";
     statusText = t("siteMonitor.error");
     statusTitle += ` ${t("siteMonitor.error")}`;
   } else if (!data) {
     statusText = t("siteMonitor.response");
     statusTitle += ` ${t("siteMonitor.not_available")}`;
   } else if (data.status > 403) {
-    colorClass = "text-rose-900 dark:text-rose-500/80";
+    colorClass = "text-rose-800 dark:text-rose-500/80";
     dotColorClass = "bg-rose-500";
-    backgroundClass =
-      "bg-rose-100/70 border-x border-b border-rose-300/60 dark:border-0 dark:bg-theme-900/50 px-1.5 py-0.5";
+    backgroundClass = "bg-rose-500/15 dark:bg-theme-900/50 px-1.5 py-0.5";
     statusTitle += ` ${data.status}`;
 
     if (style === "basic") {
@@ -44,10 +41,9 @@ export default function SiteMonitor({ groupName, serviceName, style }) {
       maximumFractionDigits: 0,
     });
     statusTitle += ` ${data.status} (${responseTime})`;
-    colorClass = "text-emerald-900 dark:text-emerald-500/80";
+    colorClass = "text-emerald-800 dark:text-emerald-500/80";
     dotColorClass = "bg-emerald-500";
-    backgroundClass =
-      "bg-emerald-100/65 border-x border-b border-emerald-300/60 dark:border-0 dark:bg-theme-900/50 px-1.5 py-0.5";
+    backgroundClass = "bg-emerald-500/15 dark:bg-theme-900/50 px-1.5 py-0.5";
 
     if (style === "basic") {
       statusText = t("siteMonitor.up");
