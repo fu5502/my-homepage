@@ -5,8 +5,9 @@ import List from "components/services/list";
 import { useContext, useEffect, useRef } from "react";
 import { MdKeyboardArrowDown } from "react-icons/md";
 import { CollapseContext } from "utils/contexts/collapse";
+import { SettingsContext } from "utils/contexts/settings";
 
-import { columnMap } from "../../utils/layout/columns";
+import { columnMap, hasServiceWidgetContent } from "../../utils/layout/columns";
 
 export default function ServicesGroup({
   group,
@@ -20,6 +21,14 @@ export default function ServicesGroup({
 }) {
   const panel = useRef();
   const collapse = useContext(CollapseContext);
+  const settingsCtx = useContext(SettingsContext);
+  const settings = settingsCtx?.settings || {};
+  const effectiveCardStyle = layout?.cardStyle || settings.serviceCardStyle || "default";
+  const isIconTopGroup =
+    effectiveCardStyle === "icon-top" &&
+    Array.isArray(group.services) &&
+    group.services.length > 0 &&
+    group.services.every((s) => !hasServiceWidgetContent(s));
   const groupKey = `service:${group.name}`;
   const defaultCollapsed = Boolean(layout?.initiallyCollapsed ?? groupsInitiallyCollapsed);
   const isCollapsed = isSubgroup ? defaultCollapsed : collapse.isGroupCollapsed(groupKey, defaultCollapsed);
@@ -47,6 +56,7 @@ export default function ServicesGroup({
         layout?.style === "row" ? "basis-full" : "basis-full md:basis-1/2 lg:basis-1/3 xl:basis-1/4",
         layout?.style !== "row" && maxGroupColumns ? `3xl:basis-1/${maxGroupColumns}` : "",
         groupPadding,
+        !isSubgroup && (isIconTopGroup ? "mb-7" : "mb-4"),
         isSubgroup ? "subgroup" : "",
       )}
     >
@@ -64,13 +74,18 @@ export default function ServicesGroup({
                 className="flex w-full select-none items-center group"
               >
                 {layout?.icon && (
-                  <div className="shrink-0 mr-2 w-7 h-7 service-group-icon">
-                    <ResolvedIcon icon={layout.icon} />
+                  <div className="shrink-0 mr-2.5 w-7 h-7 flex items-center justify-center service-group-icon drop-shadow-[0_2px_6px_rgba(15,23,42,0.16)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.42)] transition-transform duration-200 group-hover:scale-105">
+                    <ResolvedIcon icon={layout.icon} width={28} height={28} />
                   </div>
                 )}
                 <h2 className="flex text-theme-900 dark:text-theme-300 text-xl font-semibold dark:font-medium drop-shadow-[0_1px_2px_rgba(255,255,255,0.65)] dark:drop-shadow-none service-group-name">
                   {group.name}
                 </h2>
+                {isIconTopGroup && (
+                  <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-medium bg-white/55 text-slate-700 border border-white/60 dark:bg-white/10 dark:text-theme-200 dark:border-white/15 backdrop-blur-sm tabular-nums">
+                    {group.services.length}
+                  </span>
+                )}
                 <MdKeyboardArrowDown
                   className={classNames(
                     disableCollapse ? "hidden" : "",
@@ -107,6 +122,7 @@ export default function ServicesGroup({
                   layout={layout}
                   useEqualHeights={useEqualHeights}
                   header={layout?.header !== false}
+                  cardStyle={effectiveCardStyle}
                 />
                 {group.groups?.length > 0 && (
                   <div

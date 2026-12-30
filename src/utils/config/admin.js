@@ -631,6 +631,7 @@ const SETTINGS_KEY_ORDER = [
   "cardOpacity",
   "showNavRail",
   "enableContextMenu",
+  "serviceCardStyle",
   "base",
   "providers",
   "background",

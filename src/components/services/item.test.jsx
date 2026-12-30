@@ -246,4 +246,49 @@ describe("components/services/item", () => {
 
     expect(screen.queryByTestId("kubernetes-status")).not.toBeInTheDocument();
   });
+
+  it("renders AnGe-Panel icon-top layout for plain link services when cardStyle is icon-top", () => {
+    const { container } = renderWithProviders(
+      <Item
+        groupName="AI"
+        useEqualHeights={false}
+        cardStyle="icon-top"
+        service={{
+          id: "svc-ai",
+          name: "ChatGPT",
+          description: "AI assistant",
+          href: "https://chatgpt.com",
+          icon: "mdi:robot",
+          widgets: [],
+        }}
+      />,
+      { settings: { target: "_blank", showStats: false, statusStyle: "basic" } },
+    );
+
+    expect(container.querySelector(".service-card-icon-top")).toBeTruthy();
+    expect(container.querySelector(".service-icon-tile")).toBeTruthy();
+    expect(screen.getByText("ChatGPT")).toBeInTheDocument();
+    expect(container.querySelector(".service-card")).toBeNull();
+  });
+
+  it("falls back to classic card layout in icon-top mode when the service has monitoring widgets", () => {
+    const { container } = renderWithProviders(
+      <Item
+        groupName="Monitor"
+        useEqualHeights={false}
+        cardStyle="icon-top"
+        service={{
+          id: "svc-mon",
+          name: "Synology",
+          href: "https://nas.local",
+          icon: "synology.png",
+          widgets: [{ index: 0 }],
+        }}
+      />,
+      { settings: { target: "_blank", showStats: false, statusStyle: "basic" } },
+    );
+
+    expect(container.querySelector(".service-card")).toBeTruthy();
+    expect(container.querySelector(".service-card-icon-top")).toBeNull();
+  });
 });

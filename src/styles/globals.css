@@ -265,7 +265,65 @@ dialog ::-webkit-scrollbar {
   border: 0;
 }
 
+/* AnGe-Panel style icon-top launcher squircle tiles */
+@media (min-width: 1024px) {
+  .services-list-custom-cols {
+    grid-template-columns: repeat(var(--service-cols), minmax(0, 1fr));
+  }
+}
+
+/* Classic left-icon right-title link cards: auto-fit up to 10 columns with a comfortable minimum so titles never crush vertically */
+.services-list-classic-adaptive {
+  grid-template-columns: repeat(auto-fill, minmax(142px, 1fr));
+}
+
+@media (min-width: 1024px) {
+  .services-list-classic-adaptive {
+    --classic-cols: min(var(--service-cols, 10), 10);
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(max(146px, calc((100% - (var(--classic-cols) - 1) * 0.5rem - 1px) / var(--classic-cols))), 1fr)
+    );
+  }
+}
+
+.light .service-icon-tile {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.38) 100%);
+  backdrop-filter: blur(22px) saturate(185%) brightness(1.04);
+  -webkit-backdrop-filter: blur(22px) saturate(185%) brightness(1.04);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-top-color: rgba(255, 255, 255, 0.72);
+  box-shadow:
+    0 8px 22px -6px rgba(38, 56, 112, 0.12),
+    inset 0 1px 2px rgba(255, 255, 255, 0.65);
+}
+
+.light .service-card-icon-top:hover .service-icon-tile {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.54) 100%);
+  border-top-color: rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 12px 26px -6px rgba(37, 99, 235, 0.16),
+    inset 0 1px 3px rgba(255, 255, 255, 0.82);
+}
+
+.dark .service-icon-tile {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.06) 100%);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-top-color: rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 8px 22px -6px rgba(0, 0, 0, 0.35),
+    inset 0 1px 1px rgba(255, 255, 255, 0.14);
+}
+
+.dark .service-card-icon-top:hover .service-icon-tile {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.1) 100%);
+  border-top-color: rgba(255, 255, 255, 0.38);
+}
+
 #page_wrapper[data-custom-radius="true"] .service-card,
+#page_wrapper[data-custom-radius="true"] .service-icon-tile,
 #page_wrapper[data-custom-radius="true"] .bookmark > a,
 #page_wrapper[data-custom-radius="true"] #tabs > ul,
 #page_wrapper[data-custom-radius="true"] #information-widgets.rounded-md {
@@ -273,6 +331,7 @@ dialog ::-webkit-scrollbar {
 }
 
 #page_wrapper[data-custom-card-opacity="true"] .service-card,
+#page_wrapper[data-custom-card-opacity="true"] .service-icon-tile,
 #page_wrapper[data-custom-card-opacity="true"] .bookmark > a,
 #page_wrapper[data-custom-card-opacity="true"] #tabs > ul {
   background: linear-gradient(
@@ -283,6 +342,7 @@ dialog ::-webkit-scrollbar {
 }
 
 .dark #page_wrapper[data-custom-card-opacity="true"] .service-card,
+.dark #page_wrapper[data-custom-card-opacity="true"] .service-icon-tile,
 .dark #page_wrapper[data-custom-card-opacity="true"] .bookmark > a,
 .dark #page_wrapper[data-custom-card-opacity="true"] #tabs > ul {
   background-color: rgb(var(--color-900) / var(--card-bg-opacity));

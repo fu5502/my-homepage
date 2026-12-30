@@ -123,7 +123,7 @@ const BG_NUMBERS = [
   { key: "hueRotate", label: "色相旋转 hueRotate", min: 0, max: 360, fallback: 0, hint: "单位：度" },
 ];
 
-const LAYOUT_KNOWN_KEYS = ["icon", "style", "columns", "header", "iconsOnly", "initiallyCollapsed"];
+const LAYOUT_KNOWN_KEYS = ["icon", "style", "cardStyle", "columns", "header", "iconsOnly", "initiallyCollapsed"];
 
 const MANAGED_SETTING_KEYS = new Set([
   ...SETTING_TEXTS.map((f) => f.key),
@@ -134,6 +134,7 @@ const MANAGED_SETTING_KEYS = new Set([
   "cardOpacity",
   "showNavRail",
   "enableContextMenu",
+  "serviceCardStyle",
   "background",
   "layout",
   "providers",
@@ -145,6 +146,7 @@ export default function SettingsPanel({ onDataChanged }) {
   const [fields, setFields] = useState({});
   const [showNavRail, setShowNavRail] = useState(true);
   const [enableContextMenu, setEnableContextMenu] = useState(true);
+  const [serviceCardStyle, setServiceCardStyle] = useState("");
   const [cardRadius, setCardRadius] = useState("");
   const [cardOpacity, setCardOpacity] = useState("");
   const [bg, setBg] = useState({ image: "", blur: "", disabled: false, lightOpacity: "", darkOpacity: "" });
@@ -195,6 +197,7 @@ export default function SettingsPanel({ onDataChanged }) {
       setFields(nextFields);
       setShowNavRail(data.showNavRail !== false);
       setEnableContextMenu(data.enableContextMenu !== false);
+      setServiceCardStyle(data.serviceCardStyle ?? "");
       setCardRadius(data.cardRadius ?? "");
       setCardOpacity(data.cardOpacity ?? "");
 
@@ -228,6 +231,7 @@ export default function SettingsPanel({ onDataChanged }) {
             name,
             icon: o.icon ?? "",
             style: o.style ?? "",
+            cardStyle: o.cardStyle ?? "",
             columns: o.columns ?? "",
             header: o.header === undefined ? "" : String(Boolean(o.header)),
             iconsOnly: Boolean(o.iconsOnly),
@@ -338,6 +342,9 @@ export default function SettingsPanel({ onDataChanged }) {
     if (enableContextMenu === false) payload.enableContextMenu = false;
     else delete payload.enableContextMenu;
 
+    if (serviceCardStyle) payload.serviceCardStyle = serviceCardStyle;
+    else delete payload.serviceCardStyle;
+
     if (String(cardRadius ?? "").trim() !== "") {
       const r = Number(cardRadius);
       if (Number.isNaN(r)) throw new Error("卡片圆角必须是数字");
@@ -382,6 +389,7 @@ export default function SettingsPanel({ onDataChanged }) {
       const o = { ...row.extra };
       if (String(row.icon ?? "").trim()) o.icon = String(row.icon).trim();
       if (row.style) o.style = row.style;
+      if (row.cardStyle) o.cardStyle = row.cardStyle;
       const cols = String(row.columns ?? "").trim();
       if (cols !== "") {
         const n = Number(cols);
@@ -771,6 +779,17 @@ export default function SettingsPanel({ onDataChanged }) {
                   />
                 </div>
               ))}
+              <div>
+                <label className={ADMIN_CLS.label}>服务链接卡片样式 serviceCardStyle</label>
+                <select
+                  className={ADMIN_CLS.input}
+                  value={serviceCardStyle}
+                  onChange={(e) => setServiceCardStyle(e.target.value)}
+                >
+                  <option value="">左图标右标题（默认经典）</option>
+                  <option value="icon-top">上图标下标题（AnGe-Panel 图标样式，监控卡自动保持原样）</option>
+                </select>
+              </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
               <label className="flex items-center gap-2 text-[13px] cursor-pointer">
@@ -823,6 +842,7 @@ export default function SettingsPanel({ onDataChanged }) {
                       name: "",
                       icon: "",
                       style: "",
+                      cardStyle: "",
                       columns: "",
                       header: "",
                       iconsOnly: false,
@@ -911,14 +931,25 @@ export default function SettingsPanel({ onDataChanged }) {
                       </select>
                     </div>
                     <div>
+                      <label className={ADMIN_CLS.label}>卡片样式 cardStyle</label>
+                      <select
+                        className={ADMIN_CLS.input}
+                        value={row.cardStyle ?? ""}
+                        onChange={(e) => updateRow(idx, { cardStyle: e.target.value })}
+                      >
+                        <option value="">跟随全局</option>
+                        <option value="default">左图标右标题（经典）</option>
+                        <option value="icon-top">上图标下标题（AnGe-Panel）</option>
+                      </select>
+                    </div>
+                    <div>
                       <label className={ADMIN_CLS.label}>列数 columns</label>
                       <input
                         type="number"
                         min={1}
-                        max={10}
                         className={ADMIN_CLS.input}
                         value={row.columns}
-                        placeholder="未设置"
+                        placeholder="未设置（如 12、16、18）"
                         onChange={(e) => updateRow(idx, { columns: e.target.value })}
                       />
                     </div>

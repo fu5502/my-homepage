@@ -59,8 +59,8 @@ export default function BookmarksGroup({
                 className="flex w-full select-none items-center group"
               >
                 {layout?.icon && (
-                  <div className="shrink-0 mr-2 w-7 h-7 bookmark-group-icon">
-                    <ResolvedIcon icon={layout.icon} />
+                  <div className="shrink-0 mr-2.5 w-7 h-7 flex items-center justify-center bookmark-group-icon drop-shadow-[0_2px_6px_rgba(15,23,42,0.16)] dark:drop-shadow-[0_2px_8px_rgba(0,0,0,0.42)] transition-transform duration-200 group-hover:scale-105">
+                    <ResolvedIcon icon={layout.icon} width={28} height={28} />
                   </div>
                 )}
                 <h2 className="text-theme-900 dark:text-theme-300 text-xl font-semibold dark:font-medium drop-shadow-[0_1px_2px_rgba(255,255,255,0.65)] dark:drop-shadow-none bookmark-group-name">

@@ -27,11 +27,13 @@ import {
   moveBookmark,
   moveService,
   readAllConfigs,
+  readSettingsModel,
   reorderBookmarks,
   reorderServices,
   updateBookmark,
   updateService,
   writeAllConfigs,
+  writeSettingsModel,
 } from "./admin";
 
 describe("utils/config/admin", () => {
@@ -374,6 +376,30 @@ describe("utils/config/admin", () => {
         widget: { type: "customapi", url: "http://192.168.1.2/api" },
         options: ["cpu"],
       });
+    });
+
+    it("round-trips serviceCardStyle and per-group layout.cardStyle in settings", async () => {
+      let savedYaml = "";
+      fs.readFile.mockImplementation(async () => savedYaml || "---\ntitle: Demo\n");
+      fs.writeFile.mockImplementation(async (target, content) => {
+        if (String(target).endsWith(".tmp")) savedYaml = content;
+      });
+      fs.rename.mockResolvedValue();
+
+      await writeSettingsModel({
+        title: "Demo",
+        serviceCardStyle: "icon-top",
+        layout: {
+          AI: { style: "row", columns: 12, cardStyle: "icon-top" },
+          Monitor: { style: "row", columns: 5, cardStyle: "default" },
+        },
+      });
+
+      const reloaded = await readSettingsModel();
+      expect(reloaded.serviceCardStyle).toBe("icon-top");
+      expect(reloaded.layout.AI.cardStyle).toBe("icon-top");
+      expect(reloaded.layout.AI.columns).toBe(12);
+      expect(reloaded.layout.Monitor.cardStyle).toBe("default");
     });
   });
 });
