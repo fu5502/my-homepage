@@ -17,7 +17,7 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import Script from "next/script";
 import { useContext, useEffect, useMemo, useState } from "react";
-import { BiCog, BiCollapseVertical, BiError, BiExpandVertical } from "react-icons/bi";
+import { BiCog, BiError } from "react-icons/bi";
 import useSWR, { SWRConfig } from "swr";
 import { CollapseContext } from "utils/contexts/collapse";
 import { ColorContext } from "utils/contexts/color";
@@ -556,17 +556,6 @@ function Home({ initialSettings }) {
 
         <div id="footer" className="flex flex-col mt-auto p-8 w-full">
           <div id="style" className="flex w-full justify-end gap-x-2">
-            {!settings.disableCollapse && visibleGroupsMeta.navGroups.length > 0 && (
-              <button
-                type="button"
-                onClick={toggleCollapseAll}
-                title={allCollapsed ? "全部展开" : "全部折叠"}
-                aria-label={allCollapsed ? "全部展开" : "全部折叠"}
-                className="flex items-center opacity-70 hover:opacity-100"
-              >
-                {allCollapsed ? <BiExpandVertical className="text-xl" /> : <BiCollapseVertical className="text-xl" />}
-              </button>
-            )}
             {!settings?.color && <ColorToggle />}
             <Link href="/admin" title="后台管理" className="flex items-center opacity-70 hover:opacity-100">
               <BiCog className="text-xl" />

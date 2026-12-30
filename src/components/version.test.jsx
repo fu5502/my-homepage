@@ -82,4 +82,51 @@ describe("components/version", () => {
       vi.useRealTimers();
     }
   });
+
+  it("shows an animated NEW badge linking to /admin?tab=update when fork update is available", () => {
+    process.env.NEXT_PUBLIC_VERSION = "main";
+    process.env.NEXT_PUBLIC_REVISION = "abcdef012345";
+    cv.validate.mockReturnValue(false);
+    cache.get.mockReturnValue(null);
+    useSWR.mockImplementation((key) => {
+      if (key === "/api/admin/update") {
+        return {
+          data: {
+            hasUpdate: true,
+            latest: { shortRevision: "9999999", message: "feat: demo" },
+          },
+        };
+      }
+      return { data: undefined };
+    });
+
+    render(<Version />);
+
+    const badgeLink = screen.getByText("NEW").closest("a");
+    expect(badgeLink).toBeTruthy();
+    expect(badgeLink?.getAttribute("href")).toBe("/admin?tab=update");
+    expect(badgeLink?.className).toContain("version-new-badge");
+    expect(badgeLink?.getAttribute("title")).toContain("9999999");
+  });
+
+  it("hides the NEW badge when up to date or disableUpdateCheck is true", () => {
+    process.env.NEXT_PUBLIC_VERSION = "main";
+    process.env.NEXT_PUBLIC_REVISION = "abcdef012345";
+    cv.validate.mockReturnValue(false);
+    cache.get.mockReturnValue(null);
+    useSWR.mockImplementation((key) => {
+      if (key === "/api/admin/update") {
+        return { data: { hasUpdate: false } };
+      }
+      return { data: undefined };
+    });
+
+    const { rerender } = render(<Version />);
+    expect(screen.queryByText("NEW")).toBeNull();
+
+    useSWR.mockClear();
+    rerender(<Version disableUpdateCheck />);
+    expect(screen.queryByText("NEW")).toBeNull();
+    expect(useSWR.mock.calls.every(([key]) => key === null)).toBe(true);
+  });
 });

@@ -347,3 +347,26 @@ dialog ::-webkit-scrollbar {
 .dark #page_wrapper[data-custom-card-opacity="true"] #tabs > ul {
   background-color: rgb(var(--color-900) / var(--card-bg-opacity));
 }
+
+/* Animated miniature NEW pill perched on top-right of the footer version text */
+@keyframes version-new-float {
+  0%,
+  100% {
+    transform: translateY(0);
+    box-shadow: 0 1px 5px rgba(244, 63, 94, 0.38);
+  }
+  50% {
+    transform: translateY(-1.5px);
+    box-shadow: 0 3px 9px rgba(244, 63, 94, 0.58);
+  }
+}
+
+.version-new-badge {
+  animation: version-new-float 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .version-new-badge {
+    animation: none;
+  }
+}
