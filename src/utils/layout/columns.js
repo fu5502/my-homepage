@@ -35,10 +35,9 @@ export const iconTopColumnMap = [
 ];
 
 export function hasServiceWidgetContent(service) {
-  return Boolean(
-    (service?.widgets && service.widgets.length > 0) ||
-    (service?.container && service?.server) ||
-    service?.app ||
-    (service?.proxmoxNode && service?.proxmoxVMID),
-  );
+  if (!service) return false;
+  if (service.widgets && service.widgets.length > 0) return true;
+  if (service.container && service.server) return true;
+  if (service.app) return true;
+  return Boolean(service.proxmoxNode && service.proxmoxVMID);
 }
